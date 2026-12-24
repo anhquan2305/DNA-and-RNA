@@ -243,6 +243,118 @@ st.markdown(
         border-radius: 12px;
         padding: 4px;
       }
+      .svg-scroll-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 4px 0;
+        border-radius: 16px;
+      }
+      .svg-scroll-wrap svg {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+      .svg-legend-main {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        font-size: 12px;
+        color: #0f172a;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin-top: 8px;
+      }
+      .svg-legend-sub {
+        font-size: 12px;
+        color: #1e293b;
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin-top: 6px;
+        line-height: 1.45;
+      }
+      @media (max-width: 1024px) {
+        .main .block-container {
+          padding-left: 1.15rem;
+          padding-right: 1.15rem;
+        }
+        .bio-hero {
+          padding: 20px 22px;
+        }
+        .bio-hero h1 {
+          font-size: 1.5rem !important;
+        }
+        .stTabs [data-baseweb="tab"] {
+          padding: 8px 12px;
+          font-size: 0.9rem;
+        }
+      }
+      @media (max-width: 640px) {
+        .main .block-container {
+          padding-top: 0.85rem;
+          padding-left: 0.75rem;
+          padding-right: 0.75rem;
+          padding-bottom: 4.5rem;
+        }
+        .bio-hero {
+          padding: 16px 16px;
+          border-radius: 14px;
+        }
+        .bio-hero h1 {
+          font-size: 1.28rem !important;
+          line-height: 1.25;
+        }
+        .bio-hero p {
+          font-size: 0.88rem !important;
+        }
+        .bio-pill {
+          font-size: 0.72rem;
+          padding: 4px 9px;
+          margin-top: 8px;
+        }
+        .stTabs [data-baseweb="tab-list"] {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          gap: 6px;
+          padding: 5px;
+        }
+        .stTabs [data-baseweb="tab"] {
+          flex: 0 0 auto;
+          padding: 7px 11px;
+          font-size: 0.82rem;
+          white-space: nowrap;
+        }
+        div[data-testid="stMetric"] {
+          padding: 10px 12px;
+          border-radius: 12px;
+        }
+        div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
+          font-size: 1.25rem !important;
+        }
+        .stButton > button, .stDownloadButton > button {
+          min-height: 44px;
+          font-size: 0.88rem !important;
+          padding: 0.5rem 0.75rem !important;
+        }
+        textarea {
+          font-size: 0.88rem !important;
+        }
+        .svg-scroll-wrap svg {
+          max-width: none;
+          width: auto;
+          height: 248px;
+        }
+        .svg-legend-main, .svg-legend-sub {
+          font-size: 11px;
+          padding: 8px 10px;
+        }
+      }
     </style>
     """,
     unsafe_allow_html=True,
@@ -505,25 +617,25 @@ def render_strand_svg(
             elems.append(f'<text x="{cx}" y="{mid_y + 4}" text-anchor="middle" font-size="14" font-weight="900" fill="#dc2626">✕</text>')
 
     html = f"""
-    <div style="overflow-x:auto;padding:4px 0;">
+    <div class="svg-scroll-wrap">
       <svg width="{svg_w}" height="{svg_h}" viewBox="0 0 {svg_w} {svg_h}" xmlns="http://www.w3.org/2000/svg"
-           style="font-family:system-ui,-apple-system,sans-serif;display:block;">
+           style="font-family:system-ui,-apple-system,sans-serif;">
         {''.join(elems)}
       </svg>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:#0f172a;background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;margin-top:8px;">
+    <div class="svg-legend-main">
       <strong>Mũi tên ăn khớp:</strong>
       <span style="background:#fee2e2;color:#991b1b;border:1.5px solid #ef4444;padding:2px 9px;border-radius:999px;font-weight:800;">A (Đỏ · Mũi tên nhọn) ↔ T (Xanh dương · Lõm V)</span>
       <span style="background:#fef9c3;color:#854d0e;border:1.5px solid #eab308;padding:2px 9px;border-radius:999px;font-weight:800;">G (Vàng · Mũi tên vuông) ↔ C (Xanh lá · Lõm vuông)</span>
       <span style="background:#f3e8ff;color:#6b21a8;border:1.5px solid #a855f7;padding:2px 9px;border-radius:999px;font-weight:800;">U (Tím · Lõm V - mRNA)</span>
     </div>
-    <div style="font-size:12px;color:#1e293b;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px;margin-top:6px;">
+    <div class="svg-legend-sub">
       <strong>Không khớp:</strong>
-      <span style="display:inline-block;margin:0 8px;color:#b91c1c;"><strong>A–C</strong> (nhọn vs lõm vuông) và <strong>T–G</strong> (lõm V vs mũi tên vuông) hiện <strong>✕</strong> đỏ, không liên kết được.</span>
-      <span style="display:inline-block;margin:0 8px;">━━ <strong>P–D</strong>: Phosphodiester · ┆┆/┆┆┆: Hydrogen (2/3 liên kết)</span>
+      <span style="display:inline-block;margin:0 8px 0 0;color:#b91c1c;"><strong>A–C</strong> (nhọn vs lõm vuông) và <strong>T–G</strong> (lõm V vs mũi tên vuông) hiện <strong>✕</strong> đỏ, không liên kết được.</span>
+      <span style="display:inline-block;">━━ <strong>P–D</strong>: Phosphodiester · ┆┆/┆┆┆: Hydrogen (2/3 liên kết)</span>
     </div>
     """
-    components.html(html, height=355, scrolling=True)
+    components.html(html, height=405, scrolling=True)
 
 
 def render_aa_cards(aa_list: list, compare_list=None) -> None:
@@ -542,7 +654,7 @@ def render_aa_cards(aa_list: list, compare_list=None) -> None:
         border = "2.5px solid #dc2626;box-shadow:0 0 0 3px rgba(220,38,38,0.18)" if is_diff else "1px solid #a7f3d0"
         cards_html.append(
             f'<div style="background:{bg};color:{fg};border:{border};border-radius:11px;'
-            f'padding:7px 11px;min-width:66px;text-align:center;">'
+            f'padding:7px 10px;min-width:62px;flex:1 1 68px;max-width:110px;text-align:center;">'
             f'<div style="font-weight:800;font-size:13px;">{item["name"]}</div>'
             f'<div style="font-family:monospace;font-size:11px;opacity:0.88;">{item["codon"]}</div>'
             f"</div>"
@@ -609,6 +721,76 @@ if "mut_seq" not in st.session_state:
     st.session_state.mut_seq = DEFAULT_MUT
 if "preset_name" not in st.session_state:
     st.session_state.preset_name = "Tự nhập chuỗi"
+if "device_mode" not in st.session_state:
+    st.session_state.device_mode = None  # "mobile" | "tablet" | "desktop"
+
+DEVICE_LABELS = {
+    "mobile": "📱 Điện thoại",
+    "tablet": "📲 Máy tính bảng",
+    "desktop": "💻 Máy tính xách tay",
+}
+
+if st.session_state.device_mode is None:
+    st.markdown(
+        """
+        <div class="bio-hero" style="text-align:center;padding:34px 24px;">
+          <h1>🌿 Central Dogma Lab — Hóa Sinh Xanh</h1>
+          <p>Vui lòng chọn thiết bị bạn đang sử dụng để tối ưu bố cục, cỡ chữ và mô hình DNA/mRNA</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.markdown("### Chọn thiết bị để bắt đầu")
+    dc1, dc2, dc3 = st.columns(3)
+    with dc1:
+        if st.button("📱 Điện thoại\n\nGiao diện gọn · Nút bấm lớn", use_container_width=True, key="pick_mobile"):
+            st.session_state.device_mode = "mobile"
+            st.rerun()
+    with dc2:
+        if st.button("📲 Máy tính bảng\n\nBố cục cân đối dọc/ngang", use_container_width=True, key="pick_tablet"):
+            st.session_state.device_mode = "tablet"
+            st.rerun()
+    with dc3:
+        if st.button("💻 Máy tính xách tay\n\nKhung rộng tối đa 1280px", use_container_width=True, key="pick_desktop"):
+            st.session_state.device_mode = "desktop"
+            st.rerun()
+    st.stop()
+
+# Áp dụng CSS ghi đè theo thiết bị đã chọn (ngoài media query tự động)
+_dev = st.session_state.device_mode
+if _dev == "mobile":
+    st.markdown(
+        """
+        <style>
+          .main .block-container { max-width: 480px !important; padding-left: 0.75rem !important; padding-right: 0.75rem !important; }
+          .bio-hero { padding: 16px 16px !important; border-radius: 14px !important; }
+          .bio-hero h1 { font-size: 1.28rem !important; }
+          .stButton > button, .stDownloadButton > button { min-height: 46px !important; font-size: 0.9rem !important; }
+          .svg-scroll-wrap svg { max-width: none !important; width: auto !important; height: 244px !important; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+elif _dev == "tablet":
+    st.markdown(
+        """
+        <style>
+          .main .block-container { max-width: 860px !important; padding-left: 1.15rem !important; padding-right: 1.15rem !important; }
+          .bio-hero { padding: 20px 22px !important; }
+          .bio-hero h1 { font-size: 1.5rem !important; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+else:
+    st.markdown(
+        """
+        <style>
+          .main .block-container { max-width: 1280px !important; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 st.markdown(
     """
@@ -633,6 +815,11 @@ with st.sidebar:
         st.rerun()
 
     st.info(PRESETS[selected_preset]["desc"])
+    st.divider()
+    st.caption(f"Thiết bị hiện tại: **{DEVICE_LABELS[st.session_state.device_mode]}**")
+    if st.button("🔄 Đổi thiết bị", use_container_width=True):
+        st.session_state.device_mode = None
+        st.rerun()
 
 col_cfg1, col_cfg2 = st.columns(2)
 with col_cfg1:
