@@ -56,6 +56,18 @@ BASE_COLORS = {
     "U": ("#f3e8ff", "#6b21a8", "#a855f7"),
 }
 
+# Quy tắc hình mũi tên ăn khớp:
+# - A (mũi tên lồi nhọn) <-> T / U (khuyết lõm chữ V khớp A)
+# - G (mũi tên lồi bậc thang/thẳng) <-> C (khuyết lõm vuông khớp G)
+# Nhờ đó A & C lệch hình, T & G lệch hình -> trực quan thấy không thể liên kết chuẩn.
+BASE_KEY_SHAPE = {
+    "A": "arrow_at",
+    "T": "socket_at",
+    "U": "socket_at",
+    "G": "arrow_gc",
+    "C": "socket_gc",
+}
+
 STYLE_MAP = {
     "hydrophobic": ("#ecfdf5", "#065f46", "Kỵ nước (lõi xanh)"),
     "polar": ("#d1fae5", "#047857", "Phân cực trung tính"),
@@ -98,88 +110,138 @@ st.markdown(
     """
     <style>
       .stApp {
-        background: linear-gradient(180deg, #f0fdf4 0%, #f7fee7 48%, #ffffff 100%);
-        color: #052e16;
+        background: #f4f7f5;
+        color: #0f172a;
+      }
+      .main .block-container {
+        max-width: 1280px;
+        padding-top: 1.4rem;
+        padding-bottom: 2.5rem;
+      }
+      h1, h2, h3, .stMarkdown p, .stMarkdown label {
+        color: #0f172a !important;
       }
       section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #064e3b 0%, #065f46 100%);
+        background: #0b2e24 !important;
+        border-right: 1px solid #1e4d3e;
       }
       section[data-testid="stSidebar"] * {
-        color: #ecfdf5 !important;
+        color: #f8fafc !important;
+      }
+      section[data-testid="stSidebar"] .stSelectbox > div > div {
+        background: #134234 !important;
+        border: 1px solid #34d399 !important;
+        color: #ffffff !important;
       }
       section[data-testid="stSidebar"] .stAlert {
-        background: rgba(255, 255, 255, 0.12) !important;
-        border: 1px solid rgba(167, 243, 208, 0.35) !important;
+        background: #134234 !important;
+        border: 1px solid #34d399 !important;
+        border-radius: 12px !important;
       }
       .bio-hero {
-        background: linear-gradient(135deg, #064e3b 0%, #047857 55%, #10b981 100%);
-        color: #ffffff;
-        padding: 22px 26px;
+        background: linear-gradient(135deg, #062e23 0%, #065f46 65%, #047857 100%);
+        color: #ffffff !important;
+        padding: 24px 28px;
         border-radius: 18px;
-        box-shadow: 0 12px 28px rgba(6, 78, 59, 0.18);
-        margin-bottom: 16px;
+        border: 1px solid #10b981;
+        box-shadow: 0 10px 24px rgba(6, 46, 35, 0.16);
+        margin-bottom: 18px;
       }
       .bio-hero h1 {
         margin: 0 0 6px 0;
-        font-size: 1.7rem;
+        font-size: 1.78rem;
         font-weight: 800;
-        letter-spacing: -0.02em;
+        color: #ffffff !important;
       }
       .bio-hero p {
         margin: 0;
-        color: #d1fae5;
-        font-size: 0.96rem;
+        color: #e2e8f0 !important;
+        font-size: 0.98rem;
       }
       .bio-pill {
         display: inline-block;
-        margin-top: 10px;
+        margin-top: 12px;
         margin-right: 8px;
-        padding: 4px 10px;
+        padding: 5px 12px;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.16);
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        font-size: 0.78rem;
-        font-weight: 600;
+        background: #064e3b;
+        border: 1px solid #6ee7b7;
+        color: #ffffff !important;
+        font-size: 0.8rem;
+        font-weight: 700;
       }
       .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
-        background: #dcfce7;
+        background: #e2e8f0;
         padding: 6px;
         border-radius: 14px;
+        border: 1px solid #cbd5e1;
       }
       .stTabs [data-baseweb="tab"] {
         border-radius: 10px;
-        padding: 8px 16px;
+        padding: 9px 16px;
         font-weight: 700;
-        color: #065f46;
+        color: #0f172a !important;
+        background: transparent;
       }
       .stTabs [aria-selected="true"] {
-        background: #047857 !important;
+        background: #065f46 !important;
         color: #ffffff !important;
       }
       div[data-testid="stMetric"] {
         background: #ffffff;
-        border: 1px solid #bbf7d0;
-        border-left: 5px solid #10b981;
+        border: 1.5px solid #cbd5e1;
+        border-left: 5px solid #047857;
         border-radius: 14px;
-        padding: 12px 16px;
-        box-shadow: 0 4px 14px rgba(16, 185, 129, 0.08);
+        padding: 14px 16px;
+        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+      }
+      div[data-testid="stMetric"] label {
+        color: #334155 !important;
+        font-weight: 700 !important;
+      }
+      div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
+        color: #0f172a !important;
+        font-weight: 800 !important;
       }
       .stButton > button, .stDownloadButton > button {
-        background: linear-gradient(135deg, #059669 0%, #047857 100%);
-        color: #ffffff;
-        border: none;
-        border-radius: 11px;
-        font-weight: 700;
-        box-shadow: 0 6px 14px rgba(5, 150, 105, 0.22);
+        background: #065f46 !important;
+        color: #ffffff !important;
+        border: 1.5px solid #064e3b !important;
+        border-radius: 11px !important;
+        font-weight: 700 !important;
+        padding: 0.55rem 1rem !important;
+        box-shadow: 0 3px 8px rgba(6, 95, 70, 0.18) !important;
       }
       .stButton > button:hover, .stDownloadButton > button:hover {
-        background: linear-gradient(135deg, #047857 0%, #064e3b 100%);
-        color: #ffffff;
+        background: #064e3b !important;
+        color: #ffffff !important;
       }
-      textarea, div[data-baseweb="select"] > div {
-        border-color: #86efac !important;
+      textarea {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 1.5px solid #64748b !important;
         border-radius: 11px !important;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+        font-weight: 600 !important;
+      }
+      div[data-baseweb="select"] > div {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 1.5px solid #64748b !important;
+        border-radius: 11px !important;
+      }
+      div[data-testid="stCodeBlock"] pre {
+        background: #0f172a !important;
+        color: #f8fafc !important;
+        border-radius: 12px !important;
+        border: 1px solid #334155 !important;
+      }
+      div[data-testid="stDataFrame"] {
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 12px;
+        padding: 4px;
       }
     </style>
     """,
@@ -282,9 +344,16 @@ def is_valid_pair(b_top: str, b_bot: str, allow_rna: bool = False) -> bool:
 
 
 def _arrow_path(cx: float, cy: float, base: str, is_top: bool) -> str:
+    """
+    Vẽ khối nucleotide dạng mũi tên ăn khớp:
+    - A: mũi tên nhọn lồi (khớp lõm V của T/U)
+    - T / U: khuyết lõm V (nhận mũi tên của A)
+    - G: mũi tên bậc thang/vuông lồi (khớp lõm vuông của C)
+    - C: khuyết lõm vuông (nhận mũi tên của G)
+    """
     hw = 22
     hh = 15
-    d = 1 if is_top else -1
+    d = 1 if is_top else -1  # hướng về phía mạch đối diện
     edge = cy + d * hh
     back = cy - d * hh
 
@@ -322,6 +391,7 @@ def _arrow_path(cx: float, cy: float, base: str, is_top: bool) -> str:
             f"L {cx - 13},{edge} "
             f"L {cx - hw},{edge} Z"
         )
+    # C: lõm vuông khớp G
     notch = edge - d * 10
     return (
         f"M {cx - hw},{back} "
@@ -343,6 +413,7 @@ def render_strand_svg(
     diff_indices=None,
     allow_rna: bool = False,
 ) -> None:
+    """Vẽ mô hình chuỗi kép với mũi tên ăn khớp A↔T/U, G↔C; A-C và T-G lệch hình không khớp."""
     if not top_seq:
         return
     if diff_indices is None:
@@ -365,11 +436,12 @@ def render_strand_svg(
         '</filter></defs>'
     ]
     elems.append(
-        f'<rect x="0" y="0" width="{svg_w}" height="{svg_h}" rx="16" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.5"/>'
+        f'<rect x="0" y="0" width="{svg_w}" height="{svg_h}" rx="16" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8"/>'
     )
     elems.append(f'<text x="16" y="{y_top_back + 4}" font-size="11" font-weight="800" fill="#065f46">{top_label}</text>')
     elems.append(f'<text x="16" y="{y_bot_back + 4}" font-size="11" font-weight="800" fill="#065f46">{bot_label}</text>')
 
+    # Liên kết phosphodiester (P-D)
     for i in range(n - 1):
         x1 = left_pad + i * step + 13
         x2 = left_pad + (i + 1) * step - 13
@@ -397,14 +469,17 @@ def render_strand_svg(
                 f'fill="rgba(220,38,38,0.08)" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4,3"/>'
             )
 
+        # Phosphate (P)
         elems.append(f'<circle cx="{cx}" cy="{y_top_back}" r="11.5" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
         elems.append(f'<text x="{cx}" y="{y_top_back + 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ecfdf5">P</text>')
         elems.append(f'<circle cx="{cx}" cy="{y_bot_back}" r="11.5" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
         elems.append(f'<text x="{cx}" y="{y_bot_back + 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ecfdf5">P</text>')
 
+        # Đường nối P -> bazơ nitơ
         elems.append(f'<line x1="{cx}" y1="{y_top_back + 11.5}" x2="{cx}" y2="{y_top_base - 15}" stroke="#065f46" stroke-width="2.5"/>')
         elems.append(f'<line x1="{cx}" y1="{y_bot_back - 11.5}" x2="{cx}" y2="{y_bot_base + 15}" stroke="#065f46" stroke-width="2.5"/>')
 
+        # Mũi tên ăn khớp trên & dưới
         d_top = _arrow_path(cx, y_top_base, b_top, is_top=True)
         d_bot = _arrow_path(cx, y_bot_base, b_bot, is_top=False)
         elems.append(f'<path d="{d_top}" fill="{bg_t}" stroke="{br_t}" stroke-width="2.3" stroke-linejoin="round" filter="url(#cardShadow)"/>')
@@ -413,8 +488,10 @@ def render_strand_svg(
         elems.append(f'<path d="{d_bot}" fill="{bg_b}" stroke="{br_b}" stroke-width="2.3" stroke-linejoin="round" filter="url(#cardShadow)"/>')
         elems.append(f'<text x="{cx}" y="{y_bot_base + 8}" text-anchor="middle" font-size="14.5" font-weight="900" fill="{fg_b}">{b_bot}</text>')
 
+        # Số thứ tự
         elems.append(f'<text x="{cx}" y="14" text-anchor="middle" font-size="9.5" fill="#64748b" font-weight="700">#{i+1}</text>')
 
+        # Liên kết hydrogen hoặc dấu X đỏ nếu không khớp (vd A-C, T-G)
         if matched:
             is_gc = {b_top, b_bot} == {"G", "C"}
             offsets = [-6.5, 0, 6.5] if is_gc else [-4, 4]
@@ -434,13 +511,13 @@ def render_strand_svg(
         {''.join(elems)}
       </svg>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:#065f46;margin-top:8px;">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:#0f172a;background:#ffffff;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;margin-top:8px;">
       <strong>Mũi tên ăn khớp:</strong>
       <span style="background:#fee2e2;color:#991b1b;border:1.5px solid #ef4444;padding:2px 9px;border-radius:999px;font-weight:800;">A (Đỏ · Mũi tên nhọn) ↔ T (Xanh dương · Lõm V)</span>
       <span style="background:#fef9c3;color:#854d0e;border:1.5px solid #eab308;padding:2px 9px;border-radius:999px;font-weight:800;">G (Vàng · Mũi tên vuông) ↔ C (Xanh lá · Lõm vuông)</span>
       <span style="background:#f3e8ff;color:#6b21a8;border:1.5px solid #a855f7;padding:2px 9px;border-radius:999px;font-weight:800;">U (Tím · Lõm V - mRNA)</span>
     </div>
-    <div style="font-size:12px;color:#065f46;margin-top:5px;">
+    <div style="font-size:12px;color:#1e293b;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;padding:8px 12px;margin-top:6px;">
       <strong>Không khớp:</strong>
       <span style="display:inline-block;margin:0 8px;color:#b91c1c;"><strong>A–C</strong> (nhọn vs lõm vuông) và <strong>T–G</strong> (lõm V vs mũi tên vuông) hiện <strong>✕</strong> đỏ, không liên kết được.</span>
       <span style="display:inline-block;margin:0 8px;">━━ <strong>P–D</strong>: Phosphodiester · ┆┆/┆┆┆: Hydrogen (2/3 liên kết)</span>
@@ -746,3 +823,4 @@ st.download_button(
     file_name="central_dogma_report.json",
     mime="application/json",
 )
+
