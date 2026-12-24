@@ -47,7 +47,7 @@ CODON_TABLE = {
 COMP_DNA = {"A": "T", "T": "A", "G": "C", "C": "G"}
 COMP_RNA = {"A": "U", "T": "A", "G": "C", "C": "G"}
 
-# Bảng màu nucleotide: A đỏ, T xanh dương, G vàng, C xanh lá (U tím nhạt cho mRNA)
+# A đỏ, T xanh dương, G vàng, C xanh lá (U tím nhạt cho mRNA)
 BASE_COLORS = {
     "A": ("#fee2e2", "#991b1b", "#ef4444"),
     "T": ("#dbeafe", "#1e40af", "#3b82f6"),
@@ -270,27 +270,59 @@ def aa_biochem_stats(aa_list: list) -> dict:
     return {"total": total, "counts": counts, "pcts": pcts}
 
 
+def _base_path(cx: float, cy: float, base: str, is_top: bool) -> str:
+    is_purine = base in ("A", "G")
+    hw = 22 if is_purine else 17
+    hh = 17
+    dir_y = 1 if is_top else -1
+    edge_y = cy + dir_y * hh
+    back_y = cy - dir_y * hh
+
+    if is_purine:
+        tab_tip = edge_y + dir_y * 7
+        return (
+            f"M {cx - hw},{back_y} "
+            f"L {cx + hw},{back_y} "
+            f"L {cx + hw},{edge_y} "
+            f"L {cx + 8},{edge_y} "
+            f"L {cx + 8},{tab_tip} "
+            f"L {cx - 8},{tab_tip} "
+            f"L {cx - 8},{edge_y} "
+            f"L {cx - hw},{edge_y} Z"
+        )
+    notch_y = edge_y - dir_y * 7
+    return (
+        f"M {cx - hw},{back_y} "
+        f"L {cx + hw},{back_y} "
+        f"L {cx + hw},{edge_y} "
+        f"L {cx + 8},{edge_y} "
+        f"L {cx + 8},{notch_y} "
+        f"L {cx - 8},{notch_y} "
+        f"L {cx - 8},{edge_y} "
+        f"L {cx - hw},{edge_y} Z"
+    )
+
+
 def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str, diff_indices=None) -> None:
-    """Vẽ mô hình chuỗi kép với màu A đỏ, T xanh dương, G vàng, C xanh lá + liên kết phosphodiester & hydrogen."""
     if not top_seq:
         return
     if diff_indices is None:
         diff_indices = set()
 
-    step = 64
-    left_pad = 96
+    step = 72
+    left_pad = 104
     n = min(len(top_seq), len(bot_seq))
-    svg_w = max(640, left_pad + n * step + 48)
-    svg_h = 252
+    svg_w = max(660, left_pad + n * step + 52)
+    svg_h = 276
 
     y_top_back = 48
-    y_top_base = 90
-    y_bot_base = 162
-    y_bot_back = 204
+    y_top_base = 96
+    y_bot_base = 180
+    y_bot_back = 228
 
     elems = [
-        '<defs><filter id="cardShadow" x="-20%" y="-20%" width="140%" height="140%">'
-        '<feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#064e3b" flood-opacity="0.12"/>'
+        '<defs><filter id="cardShadow" x="-25%" y="-25%" width="150%" height="150%">'
+        '<feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#064e3b" flood-opacity="0.14"/>'
         '</filter></defs>'
     ]
     elems.append(
@@ -299,7 +331,6 @@ def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str
     elems.append(f'<text x="16" y="{y_top_back + 4}" font-size="11" font-weight="800" fill="#065f46">{top_label}</text>')
     elems.append(f'<text x="16" y="{y_bot_back + 4}" font-size="11" font-weight="800" fill="#065f46">{bot_label}</text>')
 
-    # Liên kết phosphodiester dọc khung đường-phosphate
     for i in range(n - 1):
         x1 = left_pad + i * step + 13
         x2 = left_pad + (i + 1) * step - 13
@@ -310,7 +341,7 @@ def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str
             f'<line x1="{x1}" y1="{y_bot_back}" x2="{x2}" y2="{y_bot_back}" stroke="#047857" stroke-width="4.2" stroke-linecap="round"/>'
         )
         mid_x = (x1 + x2) / 2
-        elems.append(f'<text x="{mid_x}" y="{y_top_back - 10}" text-anchor="middle" font-size="9" fill="#059669" font-weight="700">P-D</text>')
+        elems.append(f'<text x="{mid_x}" y="{y_top_back - 11}" text-anchor="middle" font-size="9" fill="#059669" font-weight="700">P-D</text>')
 
     for i in range(n):
         cx = left_pad + i * step
@@ -319,39 +350,41 @@ def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str
         bg_t, fg_t, br_t = BASE_COLORS.get(b_top, ("#e2e8f0", "#0f172a", "#94a3b8"))
         bg_b, fg_b, br_b = BASE_COLORS.get(b_bot, ("#e2e8f0", "#0f172a", "#94a3b8"))
 
+        is_complementary_shape = (b_top in ("A", "G") and b_bot in ("T", "C", "U")) or (
+            b_bot in ("A", "G") and b_top in ("T", "C", "U")
+        )
+
         if i in diff_indices:
             elems.append(
-                f'<rect x="{cx - 25}" y="20" width="50" height="{svg_h - 40}" rx="13" '
+                f'<rect x="{cx - 28}" y="20" width="56" height="{svg_h - 40}" rx="14" '
                 f'fill="rgba(220,38,38,0.08)" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4,3"/>'
             )
 
-        # Nhóm phosphate (P)
         elems.append(f'<circle cx="{cx}" cy="{y_top_back}" r="11.5" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
         elems.append(f'<text x="{cx}" y="{y_top_back + 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ecfdf5">P</text>')
         elems.append(f'<circle cx="{cx}" cy="{y_bot_back}" r="11.5" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
         elems.append(f'<text x="{cx}" y="{y_bot_back + 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ecfdf5">P</text>')
 
-        # Đường nối P -> bazơ nitơ
-        elems.append(f'<line x1="{cx}" y1="{y_top_back + 11.5}" x2="{cx}" y2="{y_top_base - 18}" stroke="#065f46" stroke-width="2.5"/>')
-        elems.append(f'<line x1="{cx}" y1="{y_bot_back - 11.5}" x2="{cx}" y2="{y_bot_base + 18}" stroke="#065f46" stroke-width="2.5"/>')
+        elems.append(f'<line x1="{cx}" y1="{y_top_back + 11.5}" x2="{cx}" y2="{y_top_base - 17}" stroke="#065f46" stroke-width="2.5"/>')
+        elems.append(f'<line x1="{cx}" y1="{y_bot_back - 11.5}" x2="{cx}" y2="{y_bot_base + 17}" stroke="#065f46" stroke-width="2.5"/>')
 
-        # Hộp bazơ nitơ có đổ bóng nhẹ
-        elems.append(f'<rect x="{cx - 18}" y="{y_top_base - 18}" width="36" height="36" rx="10" fill="{bg_t}" stroke="{br_t}" stroke-width="2.4" filter="url(#cardShadow)"/>')
-        elems.append(f'<text x="{cx}" y="{y_top_base + 5.5}" text-anchor="middle" font-size="15" font-weight="900" fill="{fg_t}">{b_top}</text>')
+        d_top = _base_path(cx, y_top_base, b_top, is_top=True)
+        d_bot = _base_path(cx, y_bot_base, b_bot, is_top=False)
+        elems.append(f'<path d="{d_top}" fill="{bg_t}" stroke="{br_t}" stroke-width="2.3" stroke-linejoin="round" filter="url(#cardShadow)"/>')
+        elems.append(f'<text x="{cx}" y="{y_top_base + 4}" text-anchor="middle" font-size="14.5" font-weight="900" fill="{fg_t}">{b_top}</text>')
 
-        elems.append(f'<rect x="{cx - 18}" y="{y_bot_base - 18}" width="36" height="36" rx="10" fill="{bg_b}" stroke="{br_b}" stroke-width="2.4" filter="url(#cardShadow)"/>')
-        elems.append(f'<text x="{cx}" y="{y_bot_base + 5.5}" text-anchor="middle" font-size="15" font-weight="900" fill="{fg_b}">{b_bot}</text>')
+        elems.append(f'<path d="{d_bot}" fill="{bg_b}" stroke="{br_b}" stroke-width="2.3" stroke-linejoin="round" filter="url(#cardShadow)"/>')
+        elems.append(f'<text x="{cx}" y="{y_bot_base + 4}" text-anchor="middle" font-size="14.5" font-weight="900" fill="{fg_b}">{b_bot}</text>')
 
-        # Số thứ tự nucleotide
         elems.append(f'<text x="{cx}" y="14" text-anchor="middle" font-size="9.5" fill="#64748b" font-weight="700">#{i+1}</text>')
 
-        # Liên kết hydrogen: G≡C (3 nét đứt), A=T / A=U (2 nét đứt)
         is_gc = {b_top, b_bot} == {"G", "C"}
-        offsets = [-7.5, 0, 7.5] if is_gc else [-4.5, 4.5]
+        offsets = [-6.5, 0, 6.5] if is_gc else [-4, 4]
+        h_color = "#059669" if is_complementary_shape else "#dc2626"
         for off in offsets:
             elems.append(
-                f'<line x1="{cx + off}" y1="{y_top_base + 20}" x2="{cx + off}" y2="{y_bot_base - 20}" '
-                f'stroke="#059669" stroke-width="2.3" stroke-dasharray="4,4"/>'
+                f'<line x1="{cx + off}" y1="{y_top_base + 24}" x2="{cx + off}" y2="{y_bot_base - 24}" '
+                f'stroke="{h_color}" stroke-width="2.2" stroke-dasharray="3.5,3.5"/>'
             )
 
     html = f"""
@@ -362,12 +395,12 @@ def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str
       </svg>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:#065f46;margin-top:8px;">
-      <strong>Màu nucleotide:</strong>
-      <span style="background:#fee2e2;color:#991b1b;border:1.5px solid #ef4444;padding:2px 9px;border-radius:999px;font-weight:800;">A (Đỏ)</span>
-      <span style="background:#dbeafe;color:#1e40af;border:1.5px solid #3b82f6;padding:2px 9px;border-radius:999px;font-weight:800;">T (Xanh dương)</span>
-      <span style="background:#fef9c3;color:#854d0e;border:1.5px solid #eab308;padding:2px 9px;border-radius:999px;font-weight:800;">G (Vàng)</span>
-      <span style="background:#dcfce7;color:#166534;border:1.5px solid #22c55e;padding:2px 9px;border-radius:999px;font-weight:800;">C (Xanh lá)</span>
-      <span style="background:#f3e8ff;color:#6b21a8;border:1.5px solid #a855f7;padding:2px 9px;border-radius:999px;font-weight:800;">U (Tím - mRNA)</span>
+      <strong>Màu & hình gắn khớp:</strong>
+      <span style="background:#fee2e2;color:#991b1b;border:1.5px solid #ef4444;padding:2px 9px;border-radius:999px;font-weight:800;">A (Đỏ · 2 vòng lồi)</span>
+      <span style="background:#dbeafe;color:#1e40af;border:1.5px solid #3b82f6;padding:2px 9px;border-radius:999px;font-weight:800;">T (Xanh dương · 1 vòng lõm)</span>
+      <span style="background:#fef9c3;color:#854d0e;border:1.5px solid #eab308;padding:2px 9px;border-radius:999px;font-weight:800;">G (Vàng · 2 vòng lồi)</span>
+      <span style="background:#dcfce7;color:#166534;border:1.5px solid #22c55e;padding:2px 9px;border-radius:999px;font-weight:800;">C (Xanh lá · 1 vòng lõm)</span>
+      <span style="background:#f3e8ff;color:#6b21a8;border:1.5px solid #a855f7;padding:2px 9px;border-radius:999px;font-weight:800;">U (Tím · 1 vòng lõm - mRNA)</span>
     </div>
     <div style="font-size:12px;color:#065f46;margin-top:5px;">
       <strong>Liên kết:</strong>
@@ -377,7 +410,7 @@ def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str
       <span style="display:inline-block;margin:0 8px;color:#b91c1c;">▭ Khung đỏ: Đột biến</span>
     </div>
     """
-    components.html(html, height=325, scrolling=True)
+    components.html(html, height=345, scrolling=True)
 
 
 def render_aa_cards(aa_list: list, compare_list=None) -> None:
@@ -470,8 +503,8 @@ st.markdown(
       <h1>🌿 Central Dogma Lab — Hóa Sinh Xanh</h1>
       <p>Tái bản DNA → Phiên mã tạo mRNA → Dịch mã chuỗi polypeptide → Tổng hợp protein & Biểu hiện tính trạng</p>
       <span class="bio-pill">64/64 Codon</span>
+      <span class="bio-pill">Hình gắn khớp Purine ↔ Pyrimidine</span>
       <span class="bio-pill">A Đỏ · T Xanh dương · G Vàng · C Xanh lá</span>
-      <span class="bio-pill">Phosphodiester & Hydrogen</span>
     </div>
     """,
     unsafe_allow_html=True,
@@ -564,7 +597,7 @@ tab1, tab2, tab3, tab4 = st.tabs([
 ])
 
 with tab1:
-    st.subheader("Mô hình Tái bản DNA (liên kết phosphodiester & hydrogen)")
+    st.subheader("Mô hình Tái bản DNA (gắn khớp Purine ↔ Pyrimidine)")
     if input_type == "mrna":
         st.info("Đầu vào hiện đang là **mRNA**. Hãy chuyển sang **DNA mạch mã gốc (3' → 5')** hoặc **DNA mạch bổ sung (5' → 3')** để xem mô hình mạch đôi DNA.")
     else:
