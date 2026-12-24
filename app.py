@@ -270,55 +270,94 @@ def aa_biochem_stats(aa_list: list) -> dict:
     return {"total": total, "counts": counts, "pcts": pcts}
 
 
-def _base_path(cx: float, cy: float, base: str, is_top: bool) -> str:
-    is_purine = base in ("A", "G")
-    hw = 22 if is_purine else 17
-    hh = 17
-    dir_y = 1 if is_top else -1
-    edge_y = cy + dir_y * hh
-    back_y = cy - dir_y * hh
+def is_valid_pair(b_top: str, b_bot: str, allow_rna: bool = False) -> bool:
+    pair = {b_top, b_bot}
+    if pair == {"G", "C"}:
+        return True
+    if pair == {"A", "T"}:
+        return True
+    if allow_rna and pair == {"A", "U"}:
+        return True
+    return False
 
-    if is_purine:
-        tab_tip = edge_y + dir_y * 7
+
+def _arrow_path(cx: float, cy: float, base: str, is_top: bool) -> str:
+    hw = 22
+    hh = 15
+    d = 1 if is_top else -1
+    edge = cy + d * hh
+    back = cy - d * hh
+
+    if base == "A":
+        tip = edge + d * 11
         return (
-            f"M {cx - hw},{back_y} "
-            f"L {cx + hw},{back_y} "
-            f"L {cx + hw},{edge_y} "
-            f"L {cx + 8},{edge_y} "
-            f"L {cx + 8},{tab_tip} "
-            f"L {cx - 8},{tab_tip} "
-            f"L {cx - 8},{edge_y} "
-            f"L {cx - hw},{edge_y} Z"
+            f"M {cx - hw},{back} "
+            f"L {cx + hw},{back} "
+            f"L {cx + hw},{edge} "
+            f"L {cx + 11},{edge} "
+            f"L {cx},{tip} "
+            f"L {cx - 11},{edge} "
+            f"L {cx - hw},{edge} Z"
         )
-    notch_y = edge_y - dir_y * 7
+    if base in ("T", "U"):
+        notch = edge - d * 11
+        return (
+            f"M {cx - hw},{back} "
+            f"L {cx + hw},{back} "
+            f"L {cx + hw},{edge} "
+            f"L {cx + 11},{edge} "
+            f"L {cx},{notch} "
+            f"L {cx - 11},{edge} "
+            f"L {cx - hw},{edge} Z"
+        )
+    if base == "G":
+        tip = edge + d * 10
+        return (
+            f"M {cx - hw},{back} "
+            f"L {cx + hw},{back} "
+            f"L {cx + hw},{edge} "
+            f"L {cx + 13},{edge} "
+            f"L {cx + 13},{tip} "
+            f"L {cx - 13},{tip} "
+            f"L {cx - 13},{edge} "
+            f"L {cx - hw},{edge} Z"
+        )
+    notch = edge - d * 10
     return (
-        f"M {cx - hw},{back_y} "
-        f"L {cx + hw},{back_y} "
-        f"L {cx + hw},{edge_y} "
-        f"L {cx + 8},{edge_y} "
-        f"L {cx + 8},{notch_y} "
-        f"L {cx - 8},{notch_y} "
-        f"L {cx - 8},{edge_y} "
-        f"L {cx - hw},{edge_y} Z"
+        f"M {cx - hw},{back} "
+        f"L {cx + hw},{back} "
+        f"L {cx + hw},{edge} "
+        f"L {cx + 13},{edge} "
+        f"L {cx + 13},{notch} "
+        f"L {cx - 13},{notch} "
+        f"L {cx - 13},{edge} "
+        f"L {cx - hw},{edge} Z"
     )
 
 
-def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str, diff_indices=None) -> None:
+def render_strand_svg(
+    top_seq: str,
+    bot_seq: str,
+    top_label: str,
+    bot_label: str,
+    diff_indices=None,
+    allow_rna: bool = False,
+) -> None:
     if not top_seq:
         return
     if diff_indices is None:
         diff_indices = set()
 
-    step = 72
-    left_pad = 104
+    step = 74
+    left_pad = 108
     n = min(len(top_seq), len(bot_seq))
-    svg_w = max(660, left_pad + n * step + 52)
-    svg_h = 276
+    svg_w = max(680, left_pad + n * step + 54)
+    svg_h = 286
 
     y_top_back = 48
-    y_top_base = 96
-    y_bot_base = 180
-    y_bot_back = 228
+    y_top_base = 98
+    y_bot_base = 188
+    y_bot_back = 238
 
     elems = [
         '<defs><filter id="cardShadow" x="-25%" y="-25%" width="150%" height="150%">'
@@ -350,13 +389,11 @@ def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str
         bg_t, fg_t, br_t = BASE_COLORS.get(b_top, ("#e2e8f0", "#0f172a", "#94a3b8"))
         bg_b, fg_b, br_b = BASE_COLORS.get(b_bot, ("#e2e8f0", "#0f172a", "#94a3b8"))
 
-        is_complementary_shape = (b_top in ("A", "G") and b_bot in ("T", "C", "U")) or (
-            b_bot in ("A", "G") and b_top in ("T", "C", "U")
-        )
+        matched = is_valid_pair(b_top, b_bot, allow_rna=allow_rna)
 
-        if i in diff_indices:
+        if i in diff_indices or not matched:
             elems.append(
-                f'<rect x="{cx - 28}" y="20" width="56" height="{svg_h - 40}" rx="14" '
+                f'<rect x="{cx - 29}" y="20" width="58" height="{svg_h - 40}" rx="14" '
                 f'fill="rgba(220,38,38,0.08)" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4,3"/>'
             )
 
@@ -365,27 +402,30 @@ def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str
         elems.append(f'<circle cx="{cx}" cy="{y_bot_back}" r="11.5" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
         elems.append(f'<text x="{cx}" y="{y_bot_back + 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ecfdf5">P</text>')
 
-        elems.append(f'<line x1="{cx}" y1="{y_top_back + 11.5}" x2="{cx}" y2="{y_top_base - 17}" stroke="#065f46" stroke-width="2.5"/>')
-        elems.append(f'<line x1="{cx}" y1="{y_bot_back - 11.5}" x2="{cx}" y2="{y_bot_base + 17}" stroke="#065f46" stroke-width="2.5"/>')
+        elems.append(f'<line x1="{cx}" y1="{y_top_back + 11.5}" x2="{cx}" y2="{y_top_base - 15}" stroke="#065f46" stroke-width="2.5"/>')
+        elems.append(f'<line x1="{cx}" y1="{y_bot_back - 11.5}" x2="{cx}" y2="{y_bot_base + 15}" stroke="#065f46" stroke-width="2.5"/>')
 
-        d_top = _base_path(cx, y_top_base, b_top, is_top=True)
-        d_bot = _base_path(cx, y_bot_base, b_bot, is_top=False)
+        d_top = _arrow_path(cx, y_top_base, b_top, is_top=True)
+        d_bot = _arrow_path(cx, y_bot_base, b_bot, is_top=False)
         elems.append(f'<path d="{d_top}" fill="{bg_t}" stroke="{br_t}" stroke-width="2.3" stroke-linejoin="round" filter="url(#cardShadow)"/>')
-        elems.append(f'<text x="{cx}" y="{y_top_base + 4}" text-anchor="middle" font-size="14.5" font-weight="900" fill="{fg_t}">{b_top}</text>')
+        elems.append(f'<text x="{cx}" y="{y_top_base + 2}" text-anchor="middle" font-size="14.5" font-weight="900" fill="{fg_t}">{b_top}</text>')
 
         elems.append(f'<path d="{d_bot}" fill="{bg_b}" stroke="{br_b}" stroke-width="2.3" stroke-linejoin="round" filter="url(#cardShadow)"/>')
-        elems.append(f'<text x="{cx}" y="{y_bot_base + 4}" text-anchor="middle" font-size="14.5" font-weight="900" fill="{fg_b}">{b_bot}</text>')
+        elems.append(f'<text x="{cx}" y="{y_bot_base + 8}" text-anchor="middle" font-size="14.5" font-weight="900" fill="{fg_b}">{b_bot}</text>')
 
         elems.append(f'<text x="{cx}" y="14" text-anchor="middle" font-size="9.5" fill="#64748b" font-weight="700">#{i+1}</text>')
 
-        is_gc = {b_top, b_bot} == {"G", "C"}
-        offsets = [-6.5, 0, 6.5] if is_gc else [-4, 4]
-        h_color = "#059669" if is_complementary_shape else "#dc2626"
-        for off in offsets:
-            elems.append(
-                f'<line x1="{cx + off}" y1="{y_top_base + 24}" x2="{cx + off}" y2="{y_bot_base - 24}" '
-                f'stroke="{h_color}" stroke-width="2.2" stroke-dasharray="3.5,3.5"/>'
-            )
+        if matched:
+            is_gc = {b_top, b_bot} == {"G", "C"}
+            offsets = [-6.5, 0, 6.5] if is_gc else [-4, 4]
+            for off in offsets:
+                elems.append(
+                    f'<line x1="{cx + off}" y1="{y_top_base + 25}" x2="{cx + off}" y2="{y_bot_base - 25}" '
+                    f'stroke="#059669" stroke-width="2.2" stroke-dasharray="3.5,3.5"/>'
+                )
+        else:
+            mid_y = (y_top_base + y_bot_base) / 2
+            elems.append(f'<text x="{cx}" y="{mid_y + 4}" text-anchor="middle" font-size="14" font-weight="900" fill="#dc2626">✕</text>')
 
     html = f"""
     <div style="overflow-x:auto;padding:4px 0;">
@@ -395,22 +435,18 @@ def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str
       </svg>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:#065f46;margin-top:8px;">
-      <strong>Màu & hình gắn khớp:</strong>
-      <span style="background:#fee2e2;color:#991b1b;border:1.5px solid #ef4444;padding:2px 9px;border-radius:999px;font-weight:800;">A (Đỏ · 2 vòng lồi)</span>
-      <span style="background:#dbeafe;color:#1e40af;border:1.5px solid #3b82f6;padding:2px 9px;border-radius:999px;font-weight:800;">T (Xanh dương · 1 vòng lõm)</span>
-      <span style="background:#fef9c3;color:#854d0e;border:1.5px solid #eab308;padding:2px 9px;border-radius:999px;font-weight:800;">G (Vàng · 2 vòng lồi)</span>
-      <span style="background:#dcfce7;color:#166534;border:1.5px solid #22c55e;padding:2px 9px;border-radius:999px;font-weight:800;">C (Xanh lá · 1 vòng lõm)</span>
-      <span style="background:#f3e8ff;color:#6b21a8;border:1.5px solid #a855f7;padding:2px 9px;border-radius:999px;font-weight:800;">U (Tím · 1 vòng lõm - mRNA)</span>
+      <strong>Mũi tên ăn khớp:</strong>
+      <span style="background:#fee2e2;color:#991b1b;border:1.5px solid #ef4444;padding:2px 9px;border-radius:999px;font-weight:800;">A (Đỏ · Mũi tên nhọn) ↔ T (Xanh dương · Lõm V)</span>
+      <span style="background:#fef9c3;color:#854d0e;border:1.5px solid #eab308;padding:2px 9px;border-radius:999px;font-weight:800;">G (Vàng · Mũi tên vuông) ↔ C (Xanh lá · Lõm vuông)</span>
+      <span style="background:#f3e8ff;color:#6b21a8;border:1.5px solid #a855f7;padding:2px 9px;border-radius:999px;font-weight:800;">U (Tím · Lõm V - mRNA)</span>
     </div>
     <div style="font-size:12px;color:#065f46;margin-top:5px;">
-      <strong>Liên kết:</strong>
-      <span style="display:inline-block;margin:0 8px;">━━ <strong>P–D</strong>: Phosphodiester</span>
-      <span style="display:inline-block;margin:0 8px;">┆┆ 2 nét: Hydrogen (<strong>A=T / A=U</strong>)</span>
-      <span style="display:inline-block;margin:0 8px;">┆┆┆ 3 nét: Hydrogen (<strong>G≡C</strong>)</span>
-      <span style="display:inline-block;margin:0 8px;color:#b91c1c;">▭ Khung đỏ: Đột biến</span>
+      <strong>Không khớp:</strong>
+      <span style="display:inline-block;margin:0 8px;color:#b91c1c;"><strong>A–C</strong> (nhọn vs lõm vuông) và <strong>T–G</strong> (lõm V vs mũi tên vuông) hiện <strong>✕</strong> đỏ, không liên kết được.</span>
+      <span style="display:inline-block;margin:0 8px;">━━ <strong>P–D</strong>: Phosphodiester · ┆┆/┆┆┆: Hydrogen (2/3 liên kết)</span>
     </div>
     """
-    components.html(html, height=345, scrolling=True)
+    components.html(html, height=355, scrolling=True)
 
 
 def render_aa_cards(aa_list: list, compare_list=None) -> None:
@@ -503,7 +539,7 @@ st.markdown(
       <h1>🌿 Central Dogma Lab — Hóa Sinh Xanh</h1>
       <p>Tái bản DNA → Phiên mã tạo mRNA → Dịch mã chuỗi polypeptide → Tổng hợp protein & Biểu hiện tính trạng</p>
       <span class="bio-pill">64/64 Codon</span>
-      <span class="bio-pill">Hình gắn khớp Purine ↔ Pyrimidine</span>
+      <span class="bio-pill">Mũi tên ăn khớp A↔T/U, G↔C</span>
       <span class="bio-pill">A Đỏ · T Xanh dương · G Vàng · C Xanh lá</span>
     </div>
     """,
@@ -589,15 +625,16 @@ diff_dna = (
     else set()
 )
 
-tab1, tab2, tab3, tab4 = st.tabs([
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "1. Tái bản DNA",
     "2. Phiên mã & Dịch mã",
     "3. Tính chất hóa sinh & Protein",
     "4. Biểu hiện tính trạng",
+    "5. Thử ghép cặp sai (A-C / T-G)",
 ])
 
 with tab1:
-    st.subheader("Mô hình Tái bản DNA (gắn khớp Purine ↔ Pyrimidine)")
+    st.subheader("Mô hình Tái bản DNA (mũi tên ăn khớp & liên kết phosphodiester)")
     if input_type == "mrna":
         st.info("Đầu vào hiện đang là **mRNA**. Hãy chuyển sang **DNA mạch mã gốc (3' → 5')** hoặc **DNA mạch bổ sung (5' → 3')** để xem mô hình mạch đôi DNA.")
     else:
@@ -605,13 +642,13 @@ with tab1:
         st.markdown("**Chuỗi gốc (Wild-type):**")
         top_lbl = "3'→5' (gốc)" if input_type == "template" else "5'→3' (bổ sung)"
         bot_lbl = "5'→3' (mới)" if input_type == "template" else "3'→5' (mới)"
-        render_strand_svg(wt_clean, comp_wt, top_lbl, bot_lbl)
+        render_strand_svg(wt_clean, comp_wt, top_lbl, bot_lbl, allow_rna=False)
         st.caption(f"Chiều dài: {len(wt_clean)} cặp nu · Hàm lượng GC: {gc_percent(wt_clean)}%")
 
         if mut_clean:
             comp_mut = dna_complement(mut_clean)
             st.markdown("**Chuỗi đột biến (đánh dấu khung đỏ vị trí sai khác):**")
-            render_strand_svg(mut_clean, comp_mut, top_lbl, bot_lbl, diff_indices=diff_dna)
+            render_strand_svg(mut_clean, comp_mut, top_lbl, bot_lbl, diff_indices=diff_dna, allow_rna=False)
             st.caption(f"Chiều dài: {len(mut_clean)} cặp nu ({len(mut_clean) - len(wt_clean):+d}) · Hàm lượng GC: {gc_percent(mut_clean)}%")
             render_nu_diffs(wt_clean, mut_clean)
 
@@ -619,7 +656,7 @@ with tab2:
     st.subheader("Phiên mã tạo mRNA & Dịch mã tạo chuỗi polypeptide")
     if input_type == "template":
         st.markdown("**Mô hình cặp bắt đôi DNA gốc ↔ mRNA đang phiên mã:**")
-        render_strand_svg(wt_clean, wt_mrna, "3'→5' DNA", "5'→3' mRNA")
+        render_strand_svg(wt_clean, wt_mrna, "3'→5' DNA", "5'→3' mRNA", allow_rna=True)
 
     m1, m2, m3 = st.columns(3)
     m1.metric("Chiều dài mRNA gốc", f"{len(wt_mrna)} nu")
@@ -665,6 +702,21 @@ with tab4:
             st.warning(f"**Kiểu hình dự đoán khi đột biến:**\n\n{preset_info['phenotype_mut']}\n\n*Chẩn đoán phân tử:* {msg}")
         else:
             st.info("Hãy nhập chuỗi đột biến hoặc chọn một trong các nút tạo đột biến để so sánh kiểu hình.")
+
+with tab5:
+    st.subheader("Thử ghép cặp sai — trực quan lý do A–C và T–G không liên kết")
+    st.caption("Chọn một nucleotide trên và một nucleotide dưới để xem hình mũi tên có ăn khớp hay bị chặn (✕).")
+    tc1, tc2 = st.columns(2)
+    with tc1:
+        test_top = st.selectbox("Nucleotide mạch trên", ["A", "T", "G", "C", "U"], index=0)
+    with tc2:
+        test_bot = st.selectbox("Nucleotide mạch dưới", ["C", "G", "T", "A", "U"], index=0)
+
+    render_strand_svg(test_top, test_bot, "Mạch trên", "Mạch dưới", allow_rna=True)
+    if is_valid_pair(test_top, test_bot, allow_rna=True):
+        st.success(f"Cặp **{test_top} – {test_bot}** ăn khớp: mũi tên lồi khớp đúng khuyết lõm, tạo được liên kết hydrogen.")
+    else:
+        st.error(f"Cặp **{test_top} – {test_bot}** KHÔNG khớp: hình dạng lệch nhau (mũi tên nhọn vs lõm vuông, hoặc lõm V vs mũi tên vuông), không thể liên kết chuẩn.")
 
 report = {
     "preset": selected_preset,
