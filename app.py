@@ -517,6 +517,245 @@ def _arrow_path(cx: float, cy: float, base: str, is_top: bool) -> str:
     )
 
 
+
+
+def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, aa_list: list) -> None:
+    """Hiển thị hoạt ảnh trực quan (SVG + JS) cho từng quá trình Central Dogma."""
+    if process == "replication":
+        sample_top = (seq or "TACAAAGGG")[:12]
+        sample_bot = (comp_seq or dna_complement(sample_top))[:12]
+        data_js = json.dumps([
+            {"top": sample_top[i], "bot": sample_bot[i]}
+            for i in range(min(len(sample_top), len(sample_bot)))
+        ])
+        html = f"""
+        <div style="background:#f8fafc;border:1.5px solid #94a3b8;border-radius:14px;padding:12px;font-family:system-ui,-apple-system,sans-serif;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <strong style="color:#065f46;font-size:13px;">🎬 Hoạt ảnh Tái bản DNA (Helicase tách mạch → DNA Polymerase lắp nu mới)</strong>
+            <div style="display:flex;gap:6px;">
+              <button id="repPlay" style="background:#065f46;color:#fff;border:none;border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer;">▶ Phát</button>
+              <button id="repPause" style="background:#e2e8f0;color:#0f172a;border:1px solid #94a3b8;border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer;">⏸ Tạm dừng</button>
+              <button id="repReset" style="background:#e2e8f0;color:#0f172a;border:1px solid #94a3b8;border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer;">↺ Lại từ đầu</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <svg id="repSvg" width="760" height="220" viewBox="0 0 760 220" style="display:block;max-width:100%;height:auto;"></svg>
+          </div>
+          <div id="repStatus" style="margin-top:6px;font-size:12px;color:#1e293b;background:#e2e8f0;padding:6px 10px;border-radius:8px;font-weight:600;"></div>
+        </div>
+        <script>
+        (function(){{
+          const pairs = {data_js};
+          const colors = {{A:'#ef4444', T:'#3b82f6', G:'#eab308', C:'#22c55e', U:'#a855f7'}};
+          const svg = document.getElementById('repSvg');
+          const status = document.getElementById('repStatus');
+          let step = 0, timer = null;
+          function draw(){{
+            const n = pairs.length;
+            const stepX = 56, startX = 64;
+            let out = '<rect x="0" y="0" width="760" height="220" rx="12" fill="#ffffff" stroke="#cbd5e1"/>';
+            // Mạch gốc trên & dưới tách dần tới vị trí step
+            for(let i=0;i<n;i++){{
+              const x = startX + i * stepX;
+              const opened = i < step;
+              const yTop = opened ? 46 : 92;
+              const yBot = opened ? 174 : 128;
+              // Nền phosphate
+              out += `<circle cx="${{x}}" cy="${{yTop}}" r="9" fill="#065f46"/>`;
+              out += `<circle cx="${{x}}" cy="${{yBot}}" r="9" fill="#065f46"/>`;
+              // Nu gốc
+              out += `<rect x="${{x-16}}" y="${{yTop+10}}" width="32" height="24" rx="6" fill="${{colors[pairs[i].top]||'#64748b'}}"/>`;
+              out += `<text x="${{x}}" y="${{yTop+27}}" text-anchor="middle" fill="#fff" font-weight="800" font-size="13">${{pairs[i].top}}</text>`;
+              out += `<rect x="${{x-16}}" y="${{yBot-34}}" width="32" height="24" rx="6" fill="${{colors[pairs[i].bot]||'#64748b'}}"/>`;
+              out += `<text x="${{x}}" y="${{yBot-17}}" text-anchor="middle" fill="#fff" font-weight="800" font-size="13">${{pairs[i].bot}}</text>`;
+              if(!opened){{
+                out += `<line x1="${{x}}" y1="${{yTop+34}}" x2="${{x}}" y2="${{yBot-34}}" stroke="#64748b" stroke-width="2" stroke-dasharray="3,3"/>`;
+              }} else {{
+                // Nu mới bổ sung do DNA Polymerase gắn vào
+                out += `<rect x="${{x-16}}" y="${{yTop+39}}" width="32" height="20" rx="5" fill="${{colors[pairs[i].bot]||'#64748b'}}" opacity="0.9"/>`;
+                out += `<text x="${{x}}" y="${{yTop+53}}" text-anchor="middle" fill="#fff" font-weight="800" font-size="11">${{pairs[i].bot}}</text>`;
+                out += `<rect x="${{x-16}}" y="${{yBot-59}}" width="32" height="20" rx="5" fill="${{colors[pairs[i].top]||'#64748b'}}" opacity="0.9"/>`;
+                out += `<text x="${{x}}" y="${{yBot-45}}" text-anchor="middle" fill="#fff" font-weight="800" font-size="11">${{pairs[i].top}}</text>`;
+              }}
+            }}
+            // Vẽ chạc chữ Y / Helicase
+            const hx = startX + Math.min(step, n-1) * stepX + 10;
+            if(step > 0 && step <= n){{
+              out += `<polygon points="${{hx-14}},110 ${{hx+14}},92 ${{hx+14}},128" fill="#0ea5e9" stroke="#0369a1" stroke-width="2"/>`;
+              out += `<text x="${{hx+18}}" y="114" font-size="11" font-weight="800" fill="#0369a1">Helicase</text>`;
+            }}
+            svg.innerHTML = out;
+            status.textContent = step === 0
+              ? 'Sẵn sàng: Nhấn Phát để xem enzyme Helicase tách 2 mạch và DNA Polymerase lắp nucleotide mới.'
+              : (step < n ? `Đang tái bản cặp thứ ${{step}}/${{n}}: tách mạch & ghép cặp bổ sung (${{pairs[step-1].top}}↔${{pairs[step-1].bot}}).`
+                          : 'Hoàn tất tái bản! Tạo thành 2 phân tử DNA con giống hệt DNA mẹ.');
+          }}
+          function play(){{
+            if(timer) return;
+            timer = setInterval(()=>{{
+              step = step >= pairs.length ? 0 : step + 1;
+              draw();
+            }}, 650);
+          }}
+          document.getElementById('repPlay').onclick = play;
+          document.getElementById('repPause').onclick = ()=>{{ clearInterval(timer); timer = null; }};
+          document.getElementById('repReset').onclick = ()=>{{ clearInterval(timer); timer = null; step = 0; draw(); }};
+          draw();
+          play();
+        }})();
+        </script>
+        """
+        components.html(html, height=305)
+
+    elif process == "transcription":
+        sample_dna = (seq or "TACAAAGGGTCC")[:12]
+        sample_mrna = (mrna or to_mrna(sample_dna, "template"))[:12]
+        data_js = json.dumps([
+            {"dna": sample_dna[i], "rna": sample_mrna[i]}
+            for i in range(min(len(sample_dna), len(sample_mrna)))
+        ])
+        html = f"""
+        <div style="background:#f8fafc;border:1.5px solid #94a3b8;border-radius:14px;padding:12px;font-family:system-ui,-apple-system,sans-serif;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <strong style="color:#065f46;font-size:13px;">🎬 Hoạt ảnh Phiên mã (RNA Polymerase trượt trên mạch gốc tạo mRNA)</strong>
+            <div style="display:flex;gap:6px;">
+              <button id="trPlay" style="background:#065f46;color:#fff;border:none;border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer;">▶ Phát</button>
+              <button id="trPause" style="background:#e2e8f0;color:#0f172a;border:1px solid #94a3b8;border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer;">⏸ Tạm dừng</button>
+              <button id="trReset" style="background:#e2e8f0;color:#0f172a;border:1px solid #94a3b8;border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer;">↺ Lại từ đầu</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <svg id="trSvg" width="760" height="190" viewBox="0 0 760 190" style="display:block;max-width:100%;height:auto;"></svg>
+          </div>
+          <div id="trStatus" style="margin-top:6px;font-size:12px;color:#1e293b;background:#e2e8f0;padding:6px 10px;border-radius:8px;font-weight:600;"></div>
+        </div>
+        <script>
+        (function(){{
+          const pairs = {data_js};
+          const colors = {{A:'#ef4444', T:'#3b82f6', G:'#eab308', C:'#22c55e', U:'#a855f7'}};
+          const svg = document.getElementById('trSvg');
+          const status = document.getElementById('trStatus');
+          let step = 0, timer = null;
+          function draw(){{
+            const n = pairs.length, stepX = 56, startX = 64;
+            let out = '<rect x="0" y="0" width="760" height="190" rx="12" fill="#ffffff" stroke="#cbd5e1"/>';
+            // Đường nền DNA
+            out += `<line x1="32" y1="54" x2="728" y2="54" stroke="#065f46" stroke-width="4" stroke-linecap="round"/>`;
+            out += `<text x="14" y="42" font-size="10.5" font-weight="800" fill="#065f46">DNA 3'→5'</text>`;
+            for(let i=0;i<n;i++){{
+              const x = startX + i * stepX;
+              out += `<rect x="${{x-16}}" y="62" width="32" height="24" rx="6" fill="${{colors[pairs[i].dna]||'#64748b'}}"/>`;
+              out += `<text x="${{x}}" y="79" text-anchor="middle" fill="#fff" font-weight="800" font-size="13">${{pairs[i].dna}}</text>`;
+              if(i < step){{
+                out += `<line x1="${{x}}" y1="86" x2="${{x}}" y2="118" stroke="#9333ea" stroke-width="2" stroke-dasharray="3,3"/>`;
+                out += `<rect x="${{x-16}}" y="118" width="32" height="24" rx="6" fill="${{colors[pairs[i].rna]||'#a855f7'}}"/>`;
+                out += `<text x="${{x}}" y="135" text-anchor="middle" fill="#fff" font-weight="800" font-size="13">${{pairs[i].rna}}</text>`;
+              }}
+            }}
+            if(step > 0 && step <= n){{
+              const ex = startX + (step - 1) * stepX;
+              out += `<ellipse cx="${{ex}}" cy="102" rx="34" ry="44" fill="rgba(16,185,129,0.18)" stroke="#047857" stroke-width="2.5"/>`;
+              out += `<text x="${{ex}}" y="168" text-anchor="middle" font-size="10.5" font-weight="800" fill="#047857">RNA Pol</text>`;
+            }}
+            svg.innerHTML = out;
+            status.textContent = step === 0
+              ? 'Sẵn sàng: RNA Polymerase sẽ đọc mạch gốc DNA và gắn ribonucleotide (A→U, T→A, G→C, C→G).'
+              : (step < n ? `Đang phiên mã vị trí #${{step}}/${{n}}: DNA(${{pairs[step-1].dna}}) → mRNA(${{pairs[step-1].rna}})`
+                          : 'Hoàn tất phiên mã! Phân tử mRNA (5'→3') sẵn sàng đi ra tế bào chất để dịch mã.');
+          }}
+          function play(){{
+            if(timer) return;
+            timer = setInterval(()=>{{
+              step = step >= pairs.length ? 0 : step + 1;
+              draw();
+            }}, 650);
+          }}
+          document.getElementById('trPlay').onclick = play;
+          document.getElementById('trPause').onclick = ()=>{{ clearInterval(timer); timer = null; }};
+          document.getElementById('trReset').onclick = ()=>{{ clearInterval(timer); timer = null; step = 0; draw(); }};
+          draw();
+          play();
+        }})();
+        </script>
+        """
+        components.html(html, height=275)
+
+    elif process == "translation":
+        sample_aa = aa_list[:8] if aa_list else [{"codon": "AUG", "name": "Met"}]
+        data_js = json.dumps([{"codon": x["codon"], "name": x["name"]} for x in sample_aa])
+        html = f"""
+        <div style="background:#f8fafc;border:1.5px solid #94a3b8;border-radius:14px;padding:12px;font-family:system-ui,-apple-system,sans-serif;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <strong style="color:#065f46;font-size:13px;">🎬 Hoạt ảnh Dịch mã (Ribosome trượt theo từng codon nối chuỗi Polypeptide)</strong>
+            <div style="display:flex;gap:6px;">
+              <button id="tlPlay" style="background:#065f46;color:#fff;border:none;border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer;">▶ Phát</button>
+              <button id="tlPause" style="background:#e2e8f0;color:#0f172a;border:1px solid #94a3b8;border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer;">⏸ Tạm dừng</button>
+              <button id="tlReset" style="background:#e2e8f0;color:#0f172a;border:1px solid #94a3b8;border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer;">↺ Lại từ đầu</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <svg id="tlSvg" width="760" height="205" viewBox="0 0 760 205" style="display:block;max-width:100%;height:auto;"></svg>
+          </div>
+          <div id="tlStatus" style="margin-top:6px;font-size:12px;color:#1e293b;background:#e2e8f0;padding:6px 10px;border-radius:8px;font-weight:600;"></div>
+        </div>
+        <script>
+        (function(){{
+          const items = {data_js};
+          const svg = document.getElementById('tlSvg');
+          const status = document.getElementById('tlStatus');
+          let step = 0, timer = null;
+          function draw(){{
+            const n = items.length, stepX = 84, startX = 68;
+            let out = '<rect x="0" y="0" width="760" height="205" rx="12" fill="#ffffff" stroke="#cbd5e1"/>';
+            // Dải mRNA
+            out += `<line x1="26" y1="142" x2="734" y2="142" stroke="#7e22ce" stroke-width="5" stroke-linecap="round"/>`;
+            out += `<text x="14" y="168" font-size="10.5" font-weight="800" fill="#6b21a8">mRNA (5'→3')</text>`;
+            for(let i=0;i<n;i++){{
+              const x = startX + i * stepX;
+              const active = i === step - 1;
+              out += `<rect x="${{x-30}}" y="128" width="60" height="28" rx="7" fill="${{active?'#a855f7':'#f3e8ff'}}" stroke="#7e22ce" stroke-width="2"/>`;
+              out += `<text x="${{x}}" y="147" text-anchor="middle" fill="${{active?'#fff':'#581c87'}}" font-family="monospace" font-weight="800" font-size="13">${{items[i].codon}}</text>`;
+            }}
+            // Ribosome trượt tới codon step-1
+            if(step > 0 && step <= n){{
+              const rx = startX + (step - 1) * stepX;
+              out += `<rect x="${{rx-42}}" y="92" width="84" height="86" rx="28" fill="rgba(14,165,233,0.16)" stroke="#0284c7" stroke-width="2.5"/>`;
+              out += `<text x="${{rx}}" y="189" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0369a1">Ribosome</text>`;
+            }}
+            // Chuỗi polypeptide hình thành phía trên
+            for(let i=0;i<step;i++){{
+              const cx = startX + i * stepX;
+              const cy = 54;
+              if(i > 0){{
+                out += `<line x1="${{cx-stepX+22}}" y1="${{cy}}" x2="${{cx-22}}" y2="${{cy}}" stroke="#059669" stroke-width="3.5"/>`;
+              }}
+              const isStop = items[i].name === 'STOP';
+              out += `<circle cx="${{cx}}" cy="${{cy}}" r="22" fill="${{isStop?'#64748b':'#10b981'}}" stroke="#064e3b" stroke-width="2"/>`;
+              out += `<text x="${{cx}}" y="${{cy+4}}" text-anchor="middle" fill="#fff" font-weight="800" font-size="11.5">${{items[i].name}}</text>`;
+            }}
+            svg.innerHTML = out;
+            status.textContent = step === 0
+              ? 'Sẵn sàng: Ribosome sẽ trượt qua từng bộ ba (codon) và nối axit amin tạo chuỗi polypeptide.'
+              : `Đang dịch mã codon #${{step}}/${{n}}: ${{items[step-1].codon}} → ${{items[step-1].name}}`;
+          }}
+          function play(){{
+            if(timer) return;
+            timer = setInterval(()=>{{
+              step = step >= items.length ? 0 : step + 1;
+              draw();
+            }}, 800);
+          }}
+          document.getElementById('tlPlay').onclick = play;
+          document.getElementById('tlPause').onclick = ()=>{{ clearInterval(timer); timer = null; }};
+          document.getElementById('tlReset').onclick = ()=>{{ clearInterval(timer); timer = null; step = 0; draw(); }};
+          draw();
+          play();
+        }})();
+        </script>
+        """
+        components.html(html, height=290)
+
+
 def render_strand_svg(
     top_seq: str,
     bot_seq: str,
@@ -906,6 +1145,7 @@ with tab1:
         st.markdown("**Chuỗi gốc (Wild-type):**")
         top_lbl = "3'→5' (gốc)" if input_type == "template" else "5'→3' (bổ sung)"
         bot_lbl = "5'→3' (mới)" if input_type == "template" else "3'→5' (mới)"
+        render_process_animation("replication", wt_clean, comp_wt, wt_mrna, wt_aa)
         render_strand_svg(wt_clean, comp_wt, top_lbl, bot_lbl, allow_rna=False)
         st.caption(f"Chiều dài: {len(wt_clean)} cặp nu · Hàm lượng GC: {gc_percent(wt_clean)}%")
 
@@ -918,6 +1158,8 @@ with tab1:
 
 with tab2:
     st.subheader("Phiên mã tạo mRNA & Dịch mã tạo chuỗi polypeptide")
+    render_process_animation("transcription", wt_clean, dna_complement(wt_clean), wt_mrna, wt_aa)
+    render_process_animation("translation", wt_clean, dna_complement(wt_clean), wt_mrna, wt_aa)
     if input_type == "template":
         st.markdown("**Mô hình cặp bắt đôi DNA gốc ↔ mRNA đang phiên mã:**")
         render_strand_svg(wt_clean, wt_mrna, "3'→5' DNA", "5'→3' mRNA", allow_rna=True)
