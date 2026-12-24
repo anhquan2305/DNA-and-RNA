@@ -4,7 +4,7 @@ import streamlit as st
 
 st.set_page_config(
     page_title="DNA/RNA Analyzer & Dịch mã Protein (Central Dogma)",
-    page_icon="🧬",
+    page_icon="🌿",
     layout="wide",
 )
 
@@ -47,10 +47,10 @@ COMP_DNA = {"A": "T", "T": "A", "G": "C", "C": "G"}
 COMP_RNA = {"A": "U", "T": "A", "G": "C", "C": "G"}
 
 STYLE_MAP = {
-    "hydrophobic": ("#fef3c7", "#92400e", "Kỵ nước"),
-    "polar": ("#dcfce7", "#166534", "Phân cực trung tính"),
-    "positive": ("#dbeafe", "#1e40af", "Tích điện dương (+)"),
-    "negative": ("#fee2e2", "#991b1b", "Tích điện âm (-)"),
+    "hydrophobic": ("#ecfdf5", "#065f46", "Kỵ nước (lõi xanh)"),
+    "polar": ("#d1fae5", "#047857", "Phân cực trung tính"),
+    "positive": ("#ccfbf1", "#0f766e", "Tích điện dương (+)"),
+    "negative": ("#fef3c7", "#92400e", "Tích điện âm (-)"),
     "stop": ("#e2e8f0", "#334155", "STOP"),
 }
 
@@ -83,6 +83,98 @@ PRESETS = {
 
 DEFAULT_WT = PRESETS["Tự nhập chuỗi"]["wt"]
 DEFAULT_MUT = PRESETS["Tự nhập chuỗi"]["mut"]
+
+st.markdown(
+    """
+    <style>
+      .stApp {
+        background: linear-gradient(180deg, #f0fdf4 0%, #f7fee7 48%, #ffffff 100%);
+        color: #052e16;
+      }
+      section[data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #064e3b 0%, #065f46 100%);
+      }
+      section[data-testid="stSidebar"] * {
+        color: #ecfdf5 !important;
+      }
+      section[data-testid="stSidebar"] .stAlert {
+        background: rgba(255, 255, 255, 0.12) !important;
+        border: 1px solid rgba(167, 243, 208, 0.35) !important;
+      }
+      .bio-hero {
+        background: linear-gradient(135deg, #064e3b 0%, #047857 55%, #10b981 100%);
+        color: #ffffff;
+        padding: 22px 26px;
+        border-radius: 18px;
+        box-shadow: 0 12px 28px rgba(6, 78, 59, 0.18);
+        margin-bottom: 16px;
+      }
+      .bio-hero h1 {
+        margin: 0 0 6px 0;
+        font-size: 1.7rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .bio-hero p {
+        margin: 0;
+        color: #d1fae5;
+        font-size: 0.96rem;
+      }
+      .bio-pill {
+        display: inline-block;
+        margin-top: 10px;
+        margin-right: 8px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+      .stTabs [data-baseweb="tab-list"] {
+        gap: 8px;
+        background: #dcfce7;
+        padding: 6px;
+        border-radius: 14px;
+      }
+      .stTabs [data-baseweb="tab"] {
+        border-radius: 10px;
+        padding: 8px 16px;
+        font-weight: 700;
+        color: #065f46;
+      }
+      .stTabs [aria-selected="true"] {
+        background: #047857 !important;
+        color: #ffffff !important;
+      }
+      div[data-testid="stMetric"] {
+        background: #ffffff;
+        border: 1px solid #bbf7d0;
+        border-left: 5px solid #10b981;
+        border-radius: 14px;
+        padding: 12px 16px;
+        box-shadow: 0 4px 14px rgba(16, 185, 129, 0.08);
+      }
+      .stButton > button, .stDownloadButton > button {
+        background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        color: #ffffff;
+        border: none;
+        border-radius: 11px;
+        font-weight: 700;
+        box-shadow: 0 6px 14px rgba(5, 150, 105, 0.22);
+      }
+      .stButton > button:hover, .stDownloadButton > button:hover {
+        background: linear-gradient(135deg, #047857 0%, #064e3b 100%);
+        color: #ffffff;
+      }
+      textarea, div[data-baseweb="select"] > div {
+        border-color: #86efac !important;
+        border-radius: 11px !important;
+      }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 def clean_seq(raw: str, seq_type: str) -> str:
@@ -173,20 +265,20 @@ def render_aa_cards(aa_list: list, compare_list=None) -> None:
         st.caption("Chưa tạo được chuỗi polypeptide.")
         return
 
-    cards_html = ['<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px;">']
+    cards_html = ['<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px;">']
     for idx, item in enumerate(aa_list):
-        bg, fg, _ = STYLE_MAP.get(item["cls"], ("#e2e8f0", "#0f172a", ""))
+        bg, fg, _ = STYLE_MAP.get(item["cls"], ("#dcfce7", "#064e3b", ""))
         is_diff = (
             compare_list is not None
             and idx < len(compare_list)
             and compare_list[idx]["name"] != item["name"]
         )
-        border = "2px solid #dc2626" if is_diff else "1px solid rgba(0,0,0,0.08)"
+        border = "2.5px solid #059669;box-shadow:0 0 0 3px rgba(16,185,129,0.22)" if is_diff else "1px solid #a7f3d0"
         cards_html.append(
-            f'<div style="background:{bg};color:{fg};border:{border};border-radius:8px;'
-            f'padding:6px 10px;min-width:64px;text-align:center;">'
-            f'<div style="font-weight:700;font-size:13px;">{item["name"]}</div>'
-            f'<div style="font-family:monospace;font-size:11px;opacity:0.85;">{item["codon"]}</div>'
+            f'<div style="background:{bg};color:{fg};border:{border};border-radius:11px;'
+            f'padding:7px 11px;min-width:66px;text-align:center;">'
+            f'<div style="font-weight:800;font-size:13px;">{item["name"]}</div>'
+            f'<div style="font-family:monospace;font-size:11px;opacity:0.88;">{item["codon"]}</div>'
             f"</div>"
         )
     cards_html.append("</div>")
@@ -202,7 +294,8 @@ def render_legend() -> None:
         STYLE_MAP["stop"],
     ]
     parts = [
-        f'<span style="background:{bg};color:{fg};padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;">{label}</span>'
+        f'<span style="background:{bg};color:{fg};border:1px solid #a7f3d0;padding:4px 11px;'
+        f'border-radius:999px;font-size:12px;font-weight:700;">{label}</span>'
         for bg, fg, label in items
     ]
     st.markdown(
@@ -228,6 +321,19 @@ def render_stats_bar(stats: dict, title: str) -> None:
             st.caption("Gợi ý cuộn gập: Cân bằng kỵ nước / ưa nước → cấu trúc hình cầu điển hình trong tế bào chất.")
 
 
+def render_nu_diffs(wt_seq: str, mut_seq: str) -> None:
+    max_len = max(len(wt_seq), len(mut_seq))
+    diffs = []
+    for i in range(max_len):
+        a = wt_seq[i] if i < len(wt_seq) else "-"
+        b = mut_seq[i] if i < len(mut_seq) else "-"
+        if a != b:
+            diffs.append({"Vị trí": i + 1, "Gốc": a, "Đột biến": b})
+    if diffs:
+        st.markdown("**Các vị trí nucleotide sai khác:**")
+        st.dataframe(diffs, use_container_width=True, hide_index=True)
+
+
 if "wt_seq" not in st.session_state:
     st.session_state.wt_seq = DEFAULT_WT
 if "mut_seq" not in st.session_state:
@@ -235,11 +341,21 @@ if "mut_seq" not in st.session_state:
 if "preset_name" not in st.session_state:
     st.session_state.preset_name = "Tự nhập chuỗi"
 
-st.title("🧬 Central Dogma: Tái bản DNA → Phiên mã → Dịch mã → Biểu hiện tính trạng")
-st.caption("Ứng dụng Hóa sinh độc lập trên Streamlit — mô phỏng đầy đủ luồng thông tin di truyền và chẩn đoán đột biến.")
+st.markdown(
+    """
+    <div class="bio-hero">
+      <h1>🌿 Central Dogma Lab — Hóa Sinh Xanh</h1>
+      <p>Tái bản DNA → Phiên mã tạo mRNA → Dịch mã chuỗi polypeptide → Tổng hợp protein & Biểu hiện tính trạng</p>
+      <span class="bio-pill">64/64 Codon</span>
+      <span class="bio-pill">Emerald STEM Theme</span>
+      <span class="bio-pill">Offline & JSON Export</span>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 with st.sidebar:
-    st.header("Bộ dữ liệu tính trạng mẫu")
+    st.header("🌱 Bộ dữ liệu tính trạng mẫu")
     selected_preset = st.selectbox("Chọn ví dụ minh họa STEM", list(PRESETS.keys()))
     if selected_preset != st.session_state.preset_name:
         st.session_state.preset_name = selected_preset
@@ -335,6 +451,7 @@ with tab1:
             else:
                 st.code(f"Mạch bổ sung (5' → 3'): {mut_clean}\nMạch khuôn mới (3' → 5'): {comp_mut}", language="text")
             st.caption(f"Chiều dài: {len(mut_clean)} cặp nu ({len(mut_clean) - len(wt_clean):+d}) · Hàm lượng GC: {gc_percent(mut_clean)}%")
+            render_nu_diffs(wt_clean, mut_clean)
 
 with tab2:
     st.subheader("Phiên mã tạo mRNA & Dịch mã tạo chuỗi polypeptide")
@@ -359,6 +476,7 @@ with tab2:
         if mut_warn:
             st.warning(mut_warn)
         render_aa_cards(mut_aa, compare_list=wt_aa)
+        render_nu_diffs(wt_mrna, mut_mrna)
 
     render_legend()
 
