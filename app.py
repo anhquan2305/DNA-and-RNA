@@ -1,6 +1,7 @@
 import json
 import random
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(
     page_title="DNA/RNA Analyzer & Dịch mã Protein (Central Dogma)",
@@ -45,6 +46,14 @@ CODON_TABLE = {
 
 COMP_DNA = {"A": "T", "T": "A", "G": "C", "C": "G"}
 COMP_RNA = {"A": "U", "T": "A", "G": "C", "C": "G"}
+
+BASE_COLORS = {
+    "A": ("#dcfce7", "#166534", "#22c55e"),
+    "T": ("#fef3c7", "#92400e", "#f59e0b"),
+    "U": ("#ffedd5", "#9a3412", "#f97316"),
+    "G": ("#ccfbf1", "#0f766e", "#14b8a6"),
+    "C": ("#d1fae5", "#065f46", "#10b981"),
+}
 
 STYLE_MAP = {
     "hydrophobic": ("#ecfdf5", "#065f46", "Kỵ nước (lõi xanh)"),
@@ -260,6 +269,108 @@ def aa_biochem_stats(aa_list: list) -> dict:
     return {"total": total, "counts": counts, "pcts": pcts}
 
 
+def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str, diff_indices=None) -> None:
+    """Vẽ mô hình chuỗi kép với liên kết phosphodiester (trên/dưới) và liên kết hydrogen (giữa)."""
+    if not top_seq:
+        return
+    if diff_indices is None:
+        diff_indices = set()
+
+    step = 62
+    left_pad = 92
+    n = min(len(top_seq), len(bot_seq))
+    svg_w = max(620, left_pad + n * step + 44)
+    svg_h = 248
+
+    y_top_back = 46
+    y_top_base = 88
+    y_bot_base = 160
+    y_bot_back = 202
+
+    elems = []
+    # Khung nền thẻ SVG
+    elems.append(
+        f'<rect x="0" y="0" width="{svg_w}" height="{svg_h}" rx="16" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.5"/>'
+    )
+    # Nhãn mạch
+    elems.append(f'<text x="16" y="{y_top_back + 4}" font-size="11" font-weight="700" fill="#065f46">{top_label}</text>')
+    elems.append(f'<text x="16" y="{y_bot_back + 4}" font-size="11" font-weight="700" fill="#065f46">{bot_label}</text>')
+
+    # Vẽ liên kết phosphodiester (nối khung đường-phosphate dọc mạch)
+    for i in range(n - 1):
+        x1 = left_pad + i * step + 13
+        x2 = left_pad + (i + 1) * step - 13
+        elems.append(
+            f'<line x1="{x1}" y1="{y_top_back}" x2="{x2}" y2="{y_top_back}" stroke="#047857" stroke-width="4" stroke-linecap="round"/>'
+        )
+        elems.append(
+            f'<line x1="{x1}" y1="{y_bot_back}" x2="{x2}" y2="{y_bot_back}" stroke="#047857" stroke-width="4" stroke-linecap="round"/>'
+        )
+        mid_x = (x1 + x2) / 2
+        elems.append(f'<text x="{mid_x}" y="{y_top_back - 10}" text-anchor="middle" font-size="9" fill="#059669" font-weight="700">P-D</text>')
+
+    # Vẽ từng cặp nucleotide + liên kết hydrogen
+    for i in range(n):
+        cx = left_pad + i * step
+        b_top = top_seq[i]
+        b_bot = bot_seq[i]
+        bg_t, fg_t, br_t = BASE_COLORS.get(b_top, ("#e2e8f0", "#0f172a", "#94a3b8"))
+        bg_b, fg_b, br_b = BASE_COLORS.get(b_bot, ("#e2e8f0", "#0f172a", "#94a3b8"))
+
+        is_diff = i in diff_indices
+        if is_diff:
+            elems.append(
+                f'<rect x="{cx - 24}" y="20" width="48" height="{svg_h - 40}" rx="12" '
+                f'fill="rgba(220,38,38,0.08)" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,3"/>'
+            )
+
+        # Nút phosphate (trên / dưới)
+        elems.append(f'<circle cx="{cx}" cy="{y_top_back}" r="11" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
+        elems.append(f'<text x="{cx}" y="{y_top_back + 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#ecfdf5">P</text>')
+        elems.append(f'<circle cx="{cx}" cy="{y_bot_back}" r="11" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
+        elems.append(f'<text x="{cx}" y="{y_bot_back + 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#ecfdf5">P</text>')
+
+        # Đường nối P -> bazơ nitơ (qua đường pentose)
+        elems.append(f'<line x1="{cx}" y1="{y_top_back + 11}" x2="{cx}" y2="{y_top_base - 17}" stroke="#065f46" stroke-width="2.5"/>')
+        elems.append(f'<line x1="{cx}" y1="{y_bot_back - 11}" x2="{cx}" y2="{y_bot_base + 17}" stroke="#065f46" stroke-width="2.5"/>')
+
+        # Hộp bazơ nitơ trên & dưới
+        elems.append(f'<rect x="{cx - 17}" y="{y_top_base - 17}" width="34" height="34" rx="9" fill="{bg_t}" stroke="{br_t}" stroke-width="2"/>')
+        elems.append(f'<text x="{cx}" y="{y_top_base + 5}" text-anchor="middle" font-size="14" font-weight="800" fill="{fg_t}">{b_top}</text>')
+
+        elems.append(f'<rect x="{cx - 17}" y="{y_bot_base - 17}" width="34" height="34" rx="9" fill="{bg_b}" stroke="{br_b}" stroke-width="2"/>')
+        elems.append(f'<text x="{cx}" y="{y_bot_base + 5}" text-anchor="middle" font-size="14" font-weight="800" fill="{fg_b}">{b_bot}</text>')
+
+        # Số thứ tự nucleotide
+        elems.append(f'<text x="{cx}" y="14" text-anchor="middle" font-size="9" fill="#64748b" font-weight="600">#{i+1}</text>')
+
+        # Liên kết hydrogen: G≡C (3 nét đứt), A=T / A=U (2 nét đứt)
+        is_gc = {b_top, b_bot} == {"G", "C"}
+        offsets = [-7, 0, 7] if is_gc else [-4, 4]
+        for off in offsets:
+            elems.append(
+                f'<line x1="{cx + off}" y1="{y_top_base + 19}" x2="{cx + off}" y2="{y_bot_base - 19}" '
+                f'stroke="#059669" stroke-width="2.2" stroke-dasharray="4,4"/>'
+            )
+
+    html = f"""
+    <div style="overflow-x:auto;padding:4px 0;">
+      <svg width="{svg_w}" height="{svg_h}" viewBox="0 0 {svg_w} {svg_h}" xmlns="http://www.w3.org/2000/svg"
+           style="font-family:system-ui,-apple-system,sans-serif;display:block;">
+        {''.join(elems)}
+      </svg>
+    </div>
+    <div style="font-size:12px;color:#065f46;margin-top:4px;">
+      <strong>Chú thích liên kết:</strong>
+      <span style="display:inline-block;margin:0 10px;">━━ Thanh đậm <strong>P–D</strong>: Liên kết <em>phosphodiester</em> (nối các nu dọc mạch)</span>
+      <span style="display:inline-block;margin:0 10px;">┆┆ 2 nét đứt: Liên kết <em>hydrogen</em> (<strong>A=T</strong> / <strong>A=U</strong>)</span>
+      <span style="display:inline-block;margin:0 10px;">┆┆┆ 3 nét đứt: Liên kết <em>hydrogen</em> (<strong>G≡C</strong>)</span>
+      <span style="display:inline-block;margin:0 10px;color:#b91c1c;">▭ Khung đỏ nét đứt: Vị trí sai khác/đột biến</span>
+    </div>
+    """
+    components.html(html, height=295, scrolling=True)
+
+
 def render_aa_cards(aa_list: list, compare_list=None) -> None:
     if not aa_list:
         st.caption("Chưa tạo được chuỗi polypeptide.")
@@ -273,7 +384,7 @@ def render_aa_cards(aa_list: list, compare_list=None) -> None:
             and idx < len(compare_list)
             and compare_list[idx]["name"] != item["name"]
         )
-        border = "2.5px solid #059669;box-shadow:0 0 0 3px rgba(16,185,129,0.22)" if is_diff else "1px solid #a7f3d0"
+        border = "2.5px solid #dc2626;box-shadow:0 0 0 3px rgba(220,38,38,0.18)" if is_diff else "1px solid #a7f3d0"
         cards_html.append(
             f'<div style="background:{bg};color:{fg};border:{border};border-radius:11px;'
             f'padding:7px 11px;min-width:66px;text-align:center;">'
@@ -321,17 +432,20 @@ def render_stats_bar(stats: dict, title: str) -> None:
             st.caption("Gợi ý cuộn gập: Cân bằng kỵ nước / ưa nước → cấu trúc hình cầu điển hình trong tế bào chất.")
 
 
-def render_nu_diffs(wt_seq: str, mut_seq: str) -> None:
+def render_nu_diffs(wt_seq: str, mut_seq: str):
     max_len = max(len(wt_seq), len(mut_seq))
     diffs = []
+    diff_indices = set()
     for i in range(max_len):
         a = wt_seq[i] if i < len(wt_seq) else "-"
         b = mut_seq[i] if i < len(mut_seq) else "-"
         if a != b:
+            diff_indices.add(i)
             diffs.append({"Vị trí": i + 1, "Gốc": a, "Đột biến": b})
     if diffs:
         st.markdown("**Các vị trí nucleotide sai khác:**")
         st.dataframe(diffs, use_container_width=True, hide_index=True)
+    return diff_indices
 
 
 if "wt_seq" not in st.session_state:
@@ -347,8 +461,8 @@ st.markdown(
       <h1>🌿 Central Dogma Lab — Hóa Sinh Xanh</h1>
       <p>Tái bản DNA → Phiên mã tạo mRNA → Dịch mã chuỗi polypeptide → Tổng hợp protein & Biểu hiện tính trạng</p>
       <span class="bio-pill">64/64 Codon</span>
+      <span class="bio-pill">Mô hình Phosphodiester & Hydrogen</span>
       <span class="bio-pill">Emerald STEM Theme</span>
-      <span class="bio-pill">Offline & JSON Export</span>
     </div>
     """,
     unsafe_allow_html=True,
@@ -423,6 +537,8 @@ mut_mrna = to_mrna(mut_clean, input_type) if mut_clean else ""
 mut_aa, mut_warn = translate(mut_mrna, frame_mode) if mut_clean else ([], None)
 mut_stats = aa_biochem_stats(mut_aa) if mut_clean else None
 
+diff_dna = {i for i in range(max(len(wt_clean), len(mut_clean))) if (wt_clean[i] if i < len(wt_clean) else "-") != (mut_clean[i] if i < len(mut_clean) else "-")} if mut_clean else set()
+
 tab1, tab2, tab3, tab4 = st.tabs([
     "1. Tái bản DNA",
     "2. Phiên mã & Dịch mã",
@@ -431,30 +547,30 @@ tab1, tab2, tab3, tab4 = st.tabs([
 ])
 
 with tab1:
-    st.subheader("Tái bản DNA (bán bảo toàn & nguyên tắc bổ sung)")
+    st.subheader("Mô hình Tái bản DNA (liên kết phosphodiester & hydrogen)")
     if input_type == "mrna":
-        st.info("Đầu vào hiện đang là **mRNA**. Hãy chuyển sang **DNA mạch mã gốc (3' → 5')** hoặc **DNA mạch bổ sung (5' → 3')** để xem cặp mạch đôi DNA khi tái bản.")
+        st.info("Đầu vào hiện đang là **mRNA**. Hãy chuyển sang **DNA mạch mã gốc (3' → 5')** hoặc **DNA mạch bổ sung (5' → 3')** để xem mô hình mạch đôi DNA.")
     else:
         comp_wt = dna_complement(wt_clean)
-        st.markdown("**Chuỗi gốc (Wild-type) — 2 mạch DNA:**")
-        if input_type == "template":
-            st.code(f"Mạch mã gốc (3' → 5'): {wt_clean}\nMạch mới bổ sung (5' → 3'): {comp_wt}", language="text")
-        else:
-            st.code(f"Mạch bổ sung (5' → 3'): {wt_clean}\nMạch khuôn mới (3' → 5'): {comp_wt}", language="text")
+        st.markdown("**Chuỗi gốc (Wild-type):**")
+        top_lbl = "3'→5' (gốc)" if input_type == "template" else "5'→3' (bổ sung)"
+        bot_lbl = "5'→3' (mới)" if input_type == "template" else "3'→5' (mới)"
+        render_strand_svg(wt_clean, comp_wt, top_lbl, bot_lbl)
         st.caption(f"Chiều dài: {len(wt_clean)} cặp nu · Hàm lượng GC: {gc_percent(wt_clean)}%")
 
         if mut_clean:
             comp_mut = dna_complement(mut_clean)
-            st.markdown("**Chuỗi đột biến — 2 mạch DNA sau tái bản:**")
-            if input_type == "template":
-                st.code(f"Mạch mã gốc (3' → 5'): {mut_clean}\nMạch mới bổ sung (5' → 3'): {comp_mut}", language="text")
-            else:
-                st.code(f"Mạch bổ sung (5' → 3'): {mut_clean}\nMạch khuôn mới (3' → 5'): {comp_mut}", language="text")
+            st.markdown("**Chuỗi đột biến (đánh dấu khung đỏ vị trí sai khác):**")
+            render_strand_svg(mut_clean, comp_mut, top_lbl, bot_lbl, diff_indices=diff_dna)
             st.caption(f"Chiều dài: {len(mut_clean)} cặp nu ({len(mut_clean) - len(wt_clean):+d}) · Hàm lượng GC: {gc_percent(mut_clean)}%")
             render_nu_diffs(wt_clean, mut_clean)
 
 with tab2:
     st.subheader("Phiên mã tạo mRNA & Dịch mã tạo chuỗi polypeptide")
+    if input_type == "template":
+        st.markdown("**Mô hình cặp bắt đôi DNA gốc ↔ mRNA đang phiên mã:**")
+        render_strand_svg(wt_clean, wt_mrna, "3'→5' DNA", "5'→3' mRNA")
+
     m1, m2, m3 = st.columns(3)
     m1.metric("Chiều dài mRNA gốc", f"{len(wt_mrna)} nu")
     m2.metric("Hàm lượng GC", f"{gc_percent(wt_mrna)}%")
