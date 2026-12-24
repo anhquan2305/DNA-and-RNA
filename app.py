@@ -661,7 +661,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
             status.textContent = step === 0
               ? 'Sẵn sàng: RNA Polymerase sẽ đọc mạch gốc DNA và gắn ribonucleotide (A→U, T→A, G→C, C→G).'
               : (step < n ? `Đang phiên mã vị trí #${{step}}/${{n}}: DNA(${{pairs[step-1].dna}}) → mRNA(${{pairs[step-1].rna}})`
-                          : 'Hoàn tất phiên mã! Phân tử mRNA (5'→3') sẵn sàng đi ra tế bào chất để dịch mã.');
+                          : "Hoàn tất phiên mã! Phân tử mRNA (5'→3') sẵn sàng đi ra tế bào chất để dịch mã.");
           }}
           function play(){{
             if(timer) return;
