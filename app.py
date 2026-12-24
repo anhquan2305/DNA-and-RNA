@@ -47,12 +47,13 @@ CODON_TABLE = {
 COMP_DNA = {"A": "T", "T": "A", "G": "C", "C": "G"}
 COMP_RNA = {"A": "U", "T": "A", "G": "C", "C": "G"}
 
+# Bảng màu nucleotide: A đỏ, T xanh dương, G vàng, C xanh lá (U tím nhạt cho mRNA)
 BASE_COLORS = {
-    "A": ("#dcfce7", "#166534", "#22c55e"),
-    "T": ("#fef3c7", "#92400e", "#f59e0b"),
-    "U": ("#ffedd5", "#9a3412", "#f97316"),
-    "G": ("#ccfbf1", "#0f766e", "#14b8a6"),
-    "C": ("#d1fae5", "#065f46", "#10b981"),
+    "A": ("#fee2e2", "#991b1b", "#ef4444"),
+    "T": ("#dbeafe", "#1e40af", "#3b82f6"),
+    "G": ("#fef9c3", "#854d0e", "#eab308"),
+    "C": ("#dcfce7", "#166534", "#22c55e"),
+    "U": ("#f3e8ff", "#6b21a8", "#a855f7"),
 }
 
 STYLE_MAP = {
@@ -270,46 +271,47 @@ def aa_biochem_stats(aa_list: list) -> dict:
 
 
 def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str, diff_indices=None) -> None:
-    """Vẽ mô hình chuỗi kép với liên kết phosphodiester (trên/dưới) và liên kết hydrogen (giữa)."""
+    """Vẽ mô hình chuỗi kép với màu A đỏ, T xanh dương, G vàng, C xanh lá + liên kết phosphodiester & hydrogen."""
     if not top_seq:
         return
     if diff_indices is None:
         diff_indices = set()
 
-    step = 62
-    left_pad = 92
+    step = 64
+    left_pad = 96
     n = min(len(top_seq), len(bot_seq))
-    svg_w = max(620, left_pad + n * step + 44)
-    svg_h = 248
+    svg_w = max(640, left_pad + n * step + 48)
+    svg_h = 252
 
-    y_top_back = 46
-    y_top_base = 88
-    y_bot_base = 160
-    y_bot_back = 202
+    y_top_back = 48
+    y_top_base = 90
+    y_bot_base = 162
+    y_bot_back = 204
 
-    elems = []
-    # Khung nền thẻ SVG
+    elems = [
+        '<defs><filter id="cardShadow" x="-20%" y="-20%" width="140%" height="140%">'
+        '<feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#064e3b" flood-opacity="0.12"/>'
+        '</filter></defs>'
+    ]
     elems.append(
         f'<rect x="0" y="0" width="{svg_w}" height="{svg_h}" rx="16" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.5"/>'
     )
-    # Nhãn mạch
-    elems.append(f'<text x="16" y="{y_top_back + 4}" font-size="11" font-weight="700" fill="#065f46">{top_label}</text>')
-    elems.append(f'<text x="16" y="{y_bot_back + 4}" font-size="11" font-weight="700" fill="#065f46">{bot_label}</text>')
+    elems.append(f'<text x="16" y="{y_top_back + 4}" font-size="11" font-weight="800" fill="#065f46">{top_label}</text>')
+    elems.append(f'<text x="16" y="{y_bot_back + 4}" font-size="11" font-weight="800" fill="#065f46">{bot_label}</text>')
 
-    # Vẽ liên kết phosphodiester (nối khung đường-phosphate dọc mạch)
+    # Liên kết phosphodiester dọc khung đường-phosphate
     for i in range(n - 1):
         x1 = left_pad + i * step + 13
         x2 = left_pad + (i + 1) * step - 13
         elems.append(
-            f'<line x1="{x1}" y1="{y_top_back}" x2="{x2}" y2="{y_top_back}" stroke="#047857" stroke-width="4" stroke-linecap="round"/>'
+            f'<line x1="{x1}" y1="{y_top_back}" x2="{x2}" y2="{y_top_back}" stroke="#047857" stroke-width="4.2" stroke-linecap="round"/>'
         )
         elems.append(
-            f'<line x1="{x1}" y1="{y_bot_back}" x2="{x2}" y2="{y_bot_back}" stroke="#047857" stroke-width="4" stroke-linecap="round"/>'
+            f'<line x1="{x1}" y1="{y_bot_back}" x2="{x2}" y2="{y_bot_back}" stroke="#047857" stroke-width="4.2" stroke-linecap="round"/>'
         )
         mid_x = (x1 + x2) / 2
         elems.append(f'<text x="{mid_x}" y="{y_top_back - 10}" text-anchor="middle" font-size="9" fill="#059669" font-weight="700">P-D</text>')
 
-    # Vẽ từng cặp nucleotide + liên kết hydrogen
     for i in range(n):
         cx = left_pad + i * step
         b_top = top_seq[i]
@@ -317,40 +319,39 @@ def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str
         bg_t, fg_t, br_t = BASE_COLORS.get(b_top, ("#e2e8f0", "#0f172a", "#94a3b8"))
         bg_b, fg_b, br_b = BASE_COLORS.get(b_bot, ("#e2e8f0", "#0f172a", "#94a3b8"))
 
-        is_diff = i in diff_indices
-        if is_diff:
+        if i in diff_indices:
             elems.append(
-                f'<rect x="{cx - 24}" y="20" width="48" height="{svg_h - 40}" rx="12" '
-                f'fill="rgba(220,38,38,0.08)" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4,3"/>'
+                f'<rect x="{cx - 25}" y="20" width="50" height="{svg_h - 40}" rx="13" '
+                f'fill="rgba(220,38,38,0.08)" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4,3"/>'
             )
 
-        # Nút phosphate (trên / dưới)
-        elems.append(f'<circle cx="{cx}" cy="{y_top_back}" r="11" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
-        elems.append(f'<text x="{cx}" y="{y_top_back + 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#ecfdf5">P</text>')
-        elems.append(f'<circle cx="{cx}" cy="{y_bot_back}" r="11" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
-        elems.append(f'<text x="{cx}" y="{y_bot_back + 4}" text-anchor="middle" font-size="9" font-weight="700" fill="#ecfdf5">P</text>')
+        # Nhóm phosphate (P)
+        elems.append(f'<circle cx="{cx}" cy="{y_top_back}" r="11.5" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
+        elems.append(f'<text x="{cx}" y="{y_top_back + 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ecfdf5">P</text>')
+        elems.append(f'<circle cx="{cx}" cy="{y_bot_back}" r="11.5" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
+        elems.append(f'<text x="{cx}" y="{y_bot_back + 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ecfdf5">P</text>')
 
-        # Đường nối P -> bazơ nitơ (qua đường pentose)
-        elems.append(f'<line x1="{cx}" y1="{y_top_back + 11}" x2="{cx}" y2="{y_top_base - 17}" stroke="#065f46" stroke-width="2.5"/>')
-        elems.append(f'<line x1="{cx}" y1="{y_bot_back - 11}" x2="{cx}" y2="{y_bot_base + 17}" stroke="#065f46" stroke-width="2.5"/>')
+        # Đường nối P -> bazơ nitơ
+        elems.append(f'<line x1="{cx}" y1="{y_top_back + 11.5}" x2="{cx}" y2="{y_top_base - 18}" stroke="#065f46" stroke-width="2.5"/>')
+        elems.append(f'<line x1="{cx}" y1="{y_bot_back - 11.5}" x2="{cx}" y2="{y_bot_base + 18}" stroke="#065f46" stroke-width="2.5"/>')
 
-        # Hộp bazơ nitơ trên & dưới
-        elems.append(f'<rect x="{cx - 17}" y="{y_top_base - 17}" width="34" height="34" rx="9" fill="{bg_t}" stroke="{br_t}" stroke-width="2"/>')
-        elems.append(f'<text x="{cx}" y="{y_top_base + 5}" text-anchor="middle" font-size="14" font-weight="800" fill="{fg_t}">{b_top}</text>')
+        # Hộp bazơ nitơ có đổ bóng nhẹ
+        elems.append(f'<rect x="{cx - 18}" y="{y_top_base - 18}" width="36" height="36" rx="10" fill="{bg_t}" stroke="{br_t}" stroke-width="2.4" filter="url(#cardShadow)"/>')
+        elems.append(f'<text x="{cx}" y="{y_top_base + 5.5}" text-anchor="middle" font-size="15" font-weight="900" fill="{fg_t}">{b_top}</text>')
 
-        elems.append(f'<rect x="{cx - 17}" y="{y_bot_base - 17}" width="34" height="34" rx="9" fill="{bg_b}" stroke="{br_b}" stroke-width="2"/>')
-        elems.append(f'<text x="{cx}" y="{y_bot_base + 5}" text-anchor="middle" font-size="14" font-weight="800" fill="{fg_b}">{b_bot}</text>')
+        elems.append(f'<rect x="{cx - 18}" y="{y_bot_base - 18}" width="36" height="36" rx="10" fill="{bg_b}" stroke="{br_b}" stroke-width="2.4" filter="url(#cardShadow)"/>')
+        elems.append(f'<text x="{cx}" y="{y_bot_base + 5.5}" text-anchor="middle" font-size="15" font-weight="900" fill="{fg_b}">{b_bot}</text>')
 
         # Số thứ tự nucleotide
-        elems.append(f'<text x="{cx}" y="14" text-anchor="middle" font-size="9" fill="#64748b" font-weight="600">#{i+1}</text>')
+        elems.append(f'<text x="{cx}" y="14" text-anchor="middle" font-size="9.5" fill="#64748b" font-weight="700">#{i+1}</text>')
 
         # Liên kết hydrogen: G≡C (3 nét đứt), A=T / A=U (2 nét đứt)
         is_gc = {b_top, b_bot} == {"G", "C"}
-        offsets = [-7, 0, 7] if is_gc else [-4, 4]
+        offsets = [-7.5, 0, 7.5] if is_gc else [-4.5, 4.5]
         for off in offsets:
             elems.append(
-                f'<line x1="{cx + off}" y1="{y_top_base + 19}" x2="{cx + off}" y2="{y_bot_base - 19}" '
-                f'stroke="#059669" stroke-width="2.2" stroke-dasharray="4,4"/>'
+                f'<line x1="{cx + off}" y1="{y_top_base + 20}" x2="{cx + off}" y2="{y_bot_base - 20}" '
+                f'stroke="#059669" stroke-width="2.3" stroke-dasharray="4,4"/>'
             )
 
     html = f"""
@@ -360,15 +361,23 @@ def render_strand_svg(top_seq: str, bot_seq: str, top_label: str, bot_label: str
         {''.join(elems)}
       </svg>
     </div>
-    <div style="font-size:12px;color:#065f46;margin-top:4px;">
-      <strong>Chú thích liên kết:</strong>
-      <span style="display:inline-block;margin:0 10px;">━━ Thanh đậm <strong>P–D</strong>: Liên kết <em>phosphodiester</em> (nối các nu dọc mạch)</span>
-      <span style="display:inline-block;margin:0 10px;">┆┆ 2 nét đứt: Liên kết <em>hydrogen</em> (<strong>A=T</strong> / <strong>A=U</strong>)</span>
-      <span style="display:inline-block;margin:0 10px;">┆┆┆ 3 nét đứt: Liên kết <em>hydrogen</em> (<strong>G≡C</strong>)</span>
-      <span style="display:inline-block;margin:0 10px;color:#b91c1c;">▭ Khung đỏ nét đứt: Vị trí sai khác/đột biến</span>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:#065f46;margin-top:8px;">
+      <strong>Màu nucleotide:</strong>
+      <span style="background:#fee2e2;color:#991b1b;border:1.5px solid #ef4444;padding:2px 9px;border-radius:999px;font-weight:800;">A (Đỏ)</span>
+      <span style="background:#dbeafe;color:#1e40af;border:1.5px solid #3b82f6;padding:2px 9px;border-radius:999px;font-weight:800;">T (Xanh dương)</span>
+      <span style="background:#fef9c3;color:#854d0e;border:1.5px solid #eab308;padding:2px 9px;border-radius:999px;font-weight:800;">G (Vàng)</span>
+      <span style="background:#dcfce7;color:#166534;border:1.5px solid #22c55e;padding:2px 9px;border-radius:999px;font-weight:800;">C (Xanh lá)</span>
+      <span style="background:#f3e8ff;color:#6b21a8;border:1.5px solid #a855f7;padding:2px 9px;border-radius:999px;font-weight:800;">U (Tím - mRNA)</span>
+    </div>
+    <div style="font-size:12px;color:#065f46;margin-top:5px;">
+      <strong>Liên kết:</strong>
+      <span style="display:inline-block;margin:0 8px;">━━ <strong>P–D</strong>: Phosphodiester</span>
+      <span style="display:inline-block;margin:0 8px;">┆┆ 2 nét: Hydrogen (<strong>A=T / A=U</strong>)</span>
+      <span style="display:inline-block;margin:0 8px;">┆┆┆ 3 nét: Hydrogen (<strong>G≡C</strong>)</span>
+      <span style="display:inline-block;margin:0 8px;color:#b91c1c;">▭ Khung đỏ: Đột biến</span>
     </div>
     """
-    components.html(html, height=295, scrolling=True)
+    components.html(html, height=325, scrolling=True)
 
 
 def render_aa_cards(aa_list: list, compare_list=None) -> None:
@@ -461,8 +470,8 @@ st.markdown(
       <h1>🌿 Central Dogma Lab — Hóa Sinh Xanh</h1>
       <p>Tái bản DNA → Phiên mã tạo mRNA → Dịch mã chuỗi polypeptide → Tổng hợp protein & Biểu hiện tính trạng</p>
       <span class="bio-pill">64/64 Codon</span>
-      <span class="bio-pill">Mô hình Phosphodiester & Hydrogen</span>
-      <span class="bio-pill">Emerald STEM Theme</span>
+      <span class="bio-pill">A Đỏ · T Xanh dương · G Vàng · C Xanh lá</span>
+      <span class="bio-pill">Phosphodiester & Hydrogen</span>
     </div>
     """,
     unsafe_allow_html=True,
@@ -537,7 +546,15 @@ mut_mrna = to_mrna(mut_clean, input_type) if mut_clean else ""
 mut_aa, mut_warn = translate(mut_mrna, frame_mode) if mut_clean else ([], None)
 mut_stats = aa_biochem_stats(mut_aa) if mut_clean else None
 
-diff_dna = {i for i in range(max(len(wt_clean), len(mut_clean))) if (wt_clean[i] if i < len(wt_clean) else "-") != (mut_clean[i] if i < len(mut_clean) else "-")} if mut_clean else set()
+diff_dna = (
+    {
+        i
+        for i in range(max(len(wt_clean), len(mut_clean)))
+        if (wt_clean[i] if i < len(wt_clean) else "-") != (mut_clean[i] if i < len(mut_clean) else "-")
+    }
+    if mut_clean
+    else set()
+)
 
 tab1, tab2, tab3, tab4 = st.tabs([
     "1. Tái bản DNA",
