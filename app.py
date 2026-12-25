@@ -219,17 +219,36 @@ st.markdown(
       }
       textarea {
         background: #ffffff !important;
-        color: #0f172a !important;
-        border: 1.5px solid #64748b !important;
+        color: #0b1324 !important;
+        border: 1.5px solid #475569 !important;
         border-radius: 11px !important;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
         font-weight: 600 !important;
       }
-      div[data-baseweb="select"] > div {
+      div[data-baseweb="select"] > div,
+      div[data-baseweb="select"] span,
+      div[data-baseweb="select"] input,
+      input[type="text"],
+      input[type="number"] {
         background: #ffffff !important;
-        color: #0f172a !important;
-        border: 1.5px solid #64748b !important;
+        color: #0b1324 !important;
+        border-color: #64748b !important;
         border-radius: 11px !important;
+        font-weight: 600 !important;
+      }
+      div[data-baseweb="popover"] li,
+      div[role="listbox"] div {
+        color: #0b1324 !important;
+        background: #ffffff !important;
+      }
+      .stAlert, div[data-testid="stNotification"] {
+        color: #0b1324 !important;
+      }
+      .stAlert p, .stAlert span, .stAlert li, .stAlert strong {
+        color: #0b1324 !important;
+      }
+      .stCaption, div[data-testid="stCaptionContainer"], div[data-testid="stCaptionContainer"] * {
+        color: #1e293b !important;
       }
       div[data-testid="stCodeBlock"] pre {
         background: #0f172a !important;
@@ -515,8 +534,6 @@ def _arrow_path(cx: float, cy: float, base: str, is_top: bool) -> str:
         f"L {cx - 13},{edge} "
         f"L {cx - hw},{edge} Z"
     )
-
-
 
 
 def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, aa_list: list) -> None:
@@ -1036,9 +1053,6 @@ st.markdown(
     <div class="bio-hero">
       <h1>🌿 Central Dogma Lab — Hóa Sinh Xanh</h1>
       <p>Tái bản DNA → Phiên mã tạo mRNA → Dịch mã chuỗi polypeptide → Tổng hợp protein & Biểu hiện tính trạng</p>
-      <span class="bio-pill">64/64 Codon</span>
-      <span class="bio-pill">Mũi tên ăn khớp A↔T/U, G↔C</span>
-      <span class="bio-pill">A Đỏ · T Xanh dương · G Vàng · C Xanh lá</span>
     </div>
     """,
     unsafe_allow_html=True,
@@ -1252,4 +1266,3 @@ st.download_button(
     file_name="central_dogma_report.json",
     mime="application/json",
 )
-
