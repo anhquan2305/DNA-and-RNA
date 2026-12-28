@@ -56,6 +56,10 @@ BASE_COLORS = {
     "U": ("#f3e8ff", "#6b21a8", "#a855f7"),
 }
 
+# Quy tắc hình mũi tên ăn khớp:
+# - A (mũi tên lồi nhọn) <-> T / U (khuyết lõm chữ V khớp A)
+# - G (mũi tên lồi bậc thang/thẳng) <-> C (khuyết lõm vuông khớp G)
+# Nhờ đó A & C lệch hình, T & G lệch hình -> trực quan thấy không thể liên kết chuẩn.
 BASE_KEY_SHAPE = {
     "A": "arrow_at",
     "T": "socket_at",
@@ -471,9 +475,16 @@ def is_valid_pair(b_top: str, b_bot: str, allow_rna: bool = False) -> bool:
 
 
 def _arrow_path(cx: float, cy: float, base: str, is_top: bool) -> str:
+    """
+    Vẽ khối nucleotide dạng mũi tên ăn khớp:
+    - A: mũi tên nhọn lồi (khớp lõm V của T/U)
+    - T / U: khuyết lõm V (nhận mũi tên của A)
+    - G: mũi tên bậc thang/vuông lồi (khớp lõm vuông của C)
+    - C: khuyết lõm vuông (nhận mũi tên của G)
+    """
     hw = 22
     hh = 15
-    d = 1 if is_top else -1
+    d = 1 if is_top else -1  # hướng về phía mạch đối diện
     edge = cy + d * hh
     back = cy - d * hh
 
@@ -511,6 +522,7 @@ def _arrow_path(cx: float, cy: float, base: str, is_top: bool) -> str:
             f"L {cx - 13},{edge} "
             f"L {cx - hw},{edge} Z"
         )
+    # C: lõm vuông khớp G
     notch = edge - d * 10
     return (
         f"M {cx - hw},{back} "
@@ -522,6 +534,8 @@ def _arrow_path(cx: float, cy: float, base: str, is_top: bool) -> str:
         f"L {cx - 13},{edge} "
         f"L {cx - hw},{edge} Z"
     )
+
+
 
 
 def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, aa_list: list) -> None:
@@ -541,7 +555,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
         html = f"""
         <div style="background:linear-gradient(135deg,#062e23 0%,#0b3b2e 100%);border:1.5px solid #34d399;border-radius:16px;padding:14px;font-family:system-ui,-apple-system,sans-serif;color:#f8fafc;box-shadow:0 8px 24px rgba(6,46,35,0.22);">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-            <strong style="color:#6ee7b7;font-size:14px;">🧬 Tái bản DNA — Hoạt ảnh liên tục 4 bước</strong>
+            <strong style="color:#6ee7b7;font-size:14px;">🧬 Tái bản DNA — Mạch dẫn &amp; Mạch ra (Okazaki)</strong>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <button id="repToggle" style="background:#10b981;color:#062e23;border:none;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer;">⏸ Tạm dừng</button>
               <button id="repRestart" style="background:#134e4a;color:#fff;border:1px solid #34d399;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">↺ Lại</button>
@@ -554,11 +568,11 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;">
             <button data-s="0" class="rep-s" style="padding:6px;border-radius:8px;border:1px solid #34d399;background:#064e3b;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">1. Tháo xoắn</button>
             <button data-s="1" class="rep-s" style="padding:6px;border-radius:8px;border:1px solid #34d399;background:#064e3b;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">2. Tách mạch</button>
-            <button data-s="2" class="rep-s" style="padding:6px;border-radius:8px;border:1px solid #34d399;background:#064e3b;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">3. Lắp mạch mới</button>
-            <button data-s="3" class="rep-s" style="padding:6px;border-radius:8px;border:1px solid #34d399;background:#064e3b;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">4. Ligase nối</button>
+            <button data-s="2" class="rep-s" style="padding:6px;border-radius:8px;border:1px solid #34d399;background:#064e3b;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">3. Dẫn &amp; Okazaki</button>
+            <button data-s="3" class="rep-s" style="padding:6px;border-radius:8px;border:1px solid #34d399;background:#064e3b;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">4. Ligase nối mạch</button>
           </div>
 
-          <canvas id="repCanvas" width="760" height="235" style="width:100%;height:auto;border-radius:12px;background:#071f19;border:1px solid #1f6f58;display:block;"></canvas>
+          <canvas id="repCanvas" width="760" height="246" style="width:100%;height:auto;border-radius:12px;background:#071f19;border:1px solid #1f6f58;display:block;"></canvas>
           <div id="repCaption" style="margin-top:8px;font-size:12.5px;color:#ecfdf5;background:rgba(16,185,129,0.14);border-left:4px solid #34d399;padding:8px 12px;border-radius:8px;line-height:1.45;"></div>
         </div>
         <script>
@@ -573,12 +587,13 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
           const speedInp = document.getElementById('repSpeed');
 
           const stepInfo = [
-            "<b>Bước 1 — Tháo xoắn DNA:</b> Enzyme <b>Topoisomerase</b> duỗi thẳng vòng xoắn kép, giải phóng sức căng cấu trúc.",
-            "<b>Bước 2 — Tách 2 mạch đơn:</b> Enzyme <b>Helicase</b> bẻ gãy liên kết hydrogen dọc chạc chữ Y, mở 2 mạch khuôn.",
-            "<b>Bước 3 — Lắp mạch mới:</b> <b>DNA Polymerase</b> trượt dọc khuôn, kéo các nucleotide tự do bay vào khớp đúng A↔T, G↔C (5'→3').",
-            "<b>Bước 4 — Hoàn tất & nối liền:</b> <b>DNA Ligase</b> hàn gắn khung đường-phosphate tạo 2 phân tử DNA con giống hệt mẹ."
+            "<b>Bước 1 — Tháo xoắn DNA:</b> <b>Topoisomerase</b> duỗi thẳng vòng xoắn kép, giảm sức căng cấu trúc.",
+            "<b>Bước 2 — Tách 2 mạch đơn:</b> <b>Helicase</b> cắt liên kết hydrogen tạo chạc chữ Y, lộ 2 mạch khuôn.",
+            "<b>Bước 3 — Tổng hợp mạch dẫn &amp; mạch ra:</b> <b>Mạch dẫn</b> tổng hợp liên tục (5\'→3\'); <b>mạch ra</b> tổng hợp gián đoạn thành các đoạn <b>Okazaki</b> (còn khe hở).",
+            "<b>Bước 4 — Ligase nối mạch mới:</b> <b>DNA Ligase</b> tạo liên kết phosphodiester hàn các khe hở giữa các đoạn Okazaki trên <b>mạch mới</b>."
           ];
 
+          const fragSize = 4;
           let playing = true;
           let t = 0;
           let last = performance.now();
@@ -601,17 +616,38 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
             ctx.restore();
           }}
 
+          function drawArrow(x1, y1, x2, y2, color){{
+            const angle = Math.atan2(y2 - y1, x2 - x1);
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            ctx.translate(x2, y2);
+            ctx.rotate(angle);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-8, -4.5);
+            ctx.lineTo(-8, 4.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }}
+
           function render(now){{
             const dt = (now - last) / 1000;
             last = now;
             if(playing){{
-              t = (t + dt * 0.42 * parseFloat(speedInp.value || 1)) % 4;
+              t = (t + dt * 0.38 * parseFloat(speedInp.value || 1)) % 4;
             }}
 
             const stage = Math.floor(t);
             const frac = t - stage;
             const n = pairs.length;
-            const startX = 64, stepX = 56;
+            const startX = 72, stepX = 54;
 
             ctx.clearRect(0,0,canvas.width,canvas.height);
 
@@ -621,21 +657,32 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
 
             const forkProg = stage === 0 ? 0 : (stage === 1 ? frac : 1);
             const polyProg = stage < 2 ? 0 : (stage === 2 ? frac : 1);
-            const ligaseGlow = stage === 3 ? (0.5 + 0.5*Math.sin(now*0.008)) : 0;
+            const ligaseGlow = stage === 3 ? (0.45 + 0.55*Math.sin(now*0.008)) : 0;
+
+            if(stage >= 2){{
+              ctx.fillStyle = '#6ee7b7';
+              ctx.font = '800 11px system-ui';
+              ctx.fillText('Mạch dẫn (5′→3′)', 14, 78);
+              drawArrow(16, 90, 96, 90, '#34d399');
+
+              ctx.fillStyle = '#fbbf24';
+              ctx.fillText('Mạch ra / Okazaki', 14, 162);
+              drawArrow(96, 174, 16, 174, '#fbbf24');
+            }}
 
             for(let i=0;i<n;i++){{
               const x = startX + i*stepX;
               const localFork = clamp01(forkProg * n - i * 0.55);
               const wave = (1 - localFork) * Math.sin(now*0.004 + i*0.8) * 10;
-              const yTop = lerp(104 + wave, 46, localFork);
-              const yBot = lerp(132 + wave, 189, localFork);
+              const yTop = lerp(108 + wave, 46, localFork);
+              const yBot = lerp(138 + wave, 198, localFork);
 
               if(i < n - 1){{
                 const nx = startX + (i+1)*stepX;
                 const nFork = clamp01(forkProg * n - (i+1) * 0.55);
                 const nWave = (1 - nFork) * Math.sin(now*0.004 + (i+1)*0.8) * 10;
-                const nyTop = lerp(104 + nWave, 46, nFork);
-                const nyBot = lerp(132 + nWave, 189, nFork);
+                const nyTop = lerp(108 + nWave, 46, nFork);
+                const nyBot = lerp(138 + nWave, 198, nFork);
                 ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3.2;
                 ctx.beginPath(); ctx.moveTo(x,yTop); ctx.lineTo(nx,nyTop); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(x,yBot); ctx.lineTo(nx,nyBot); ctx.stroke();
@@ -651,18 +698,56 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
               drawBase(x, yTop, pairs[i].top, 1);
               drawBase(x, yBot, pairs[i].bot, 1);
 
-              const pProg = clamp01(polyProg * n - i * 0.65);
-              if(pProg > 0){{
-                const flyYTop = lerp(14, yTop + 30, pProg);
-                const flyYBot = lerp(221, yBot - 30, pProg);
-                drawBase(x, flyYTop, pairs[i].bot, clamp01(pProg*1.4));
-                drawBase(x, flyYBot, pairs[i].top, clamp01(pProg*1.4));
+              const leadProg = clamp01(polyProg * n - i * 0.6);
+              if(leadProg > 0){{
+                const flyYTop = lerp(14, yTop + 31, leadProg);
+                drawBase(x, flyYTop, pairs[i].bot, clamp01(leadProg*1.4));
+                if(i < n - 1){{
+                  const nx = startX + (i+1)*stepX;
+                  const nextLead = clamp01(polyProg * n - (i+1) * 0.6);
+                  if(nextLead > 0.2){{
+                    ctx.strokeStyle = '#6ee7b7';
+                    ctx.lineWidth = 3.4;
+                    ctx.beginPath(); ctx.moveTo(x, flyYTop); ctx.lineTo(nx, lerp(14, 77, nextLead)); ctx.stroke();
+                  }}
+                }}
+              }}
 
-                if(stage === 3){{
-                  ctx.strokeStyle = `rgba(167,243,208,${{0.45 + 0.55*ligaseGlow}})`;
-                  ctx.lineWidth = 2.6;
-                  ctx.beginPath(); ctx.moveTo(x,yTop+11); ctx.lineTo(x,yTop+19); ctx.stroke();
-                  ctx.beginPath(); ctx.moveTo(x,yBot-11); ctx.lineTo(x,yBot-19); ctx.stroke();
+              const fragIdx = Math.floor(i / fragSize);
+              const fragStart = fragIdx * fragSize;
+              const fragEnd = Math.min(n - 1, fragStart + fragSize - 1);
+              const revOffset = fragEnd - i;
+              const lagProg = clamp01(polyProg * n - (fragStart + revOffset) * 0.65);
+
+              if(lagProg > 0){{
+                const flyYBot = lerp(234, yBot - 31, lagProg);
+                drawBase(x, flyYBot, pairs[i].top, clamp01(lagProg*1.4));
+
+                const isBoundary = (i === fragEnd) && (i < n - 1);
+                if(i < n - 1){{
+                  const nx = startX + (i+1)*stepX;
+                  const nextLag = clamp01(polyProg * n - (fragStart + (fragEnd - (i+1))) * 0.65);
+                  if(nextLag > 0.2){{
+                    if(!isBoundary){{
+                      ctx.strokeStyle = '#fbbf24';
+                      ctx.lineWidth = 3.4;
+                      ctx.beginPath(); ctx.moveTo(x, flyYBot); ctx.lineTo(nx, lerp(234, 167, nextLag)); ctx.stroke();
+                    }} else if(stage === 3){{
+                      ctx.save();
+                      ctx.strokeStyle = `rgba(250,204,21,${{0.4 + 0.6*ligaseGlow}})`;
+                      ctx.lineWidth = 4.6;
+                      ctx.beginPath(); ctx.moveTo(x, flyYBot); ctx.lineTo(nx, lerp(234, 167, nextLag)); ctx.stroke();
+                      ctx.fillStyle = '#fde047';
+                      ctx.beginPath(); ctx.arc((x+nx)/2, flyYBot, 5, 0, Math.PI*2); ctx.fill();
+                      ctx.restore();
+                    }} else {{
+                      ctx.strokeStyle = '#f87171';
+                      ctx.setLineDash([3,3]);
+                      ctx.lineWidth = 2;
+                      ctx.beginPath(); ctx.moveTo(x+16, flyYBot); ctx.lineTo(nx-16, flyYBot); ctx.stroke();
+                      ctx.setLineDash([]);
+                    }}
+                  }}
                 }}
               }}
             }}
@@ -671,7 +756,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
               const hx = startX + Math.min(n-1, forkProg * n) * stepX;
               const pulse = 1 + 0.08*Math.sin(now*0.012);
               ctx.save();
-              ctx.translate(hx, 118);
+              ctx.translate(hx, 122);
               ctx.scale(pulse, pulse);
               ctx.fillStyle = '#38bdf8';
               ctx.beginPath();
@@ -679,7 +764,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
               ctx.fill();
               ctx.fillStyle = '#ffffff';
               ctx.font = '800 10px system-ui';
-              ctx.fillText('Helicase', -12, -26);
+              ctx.fillText('Helicase', -16, -26);
               ctx.restore();
             }}
 
@@ -699,7 +784,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
         }})();
         </script>
         """
-        components.html(html, height=372)
+        components.html(html, height=388)
 
     elif process == "transcription":
         sample_dna = (seq or "TACAAAGGGTCC")[:12]
@@ -789,6 +874,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
               }}
             }}
 
+            // Vòng RNA Polymerase chuyển động
             if(stage < 2){{
               const ex = startX + Math.min(n-1, prog*n) * stepX;
               ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 2.6;
@@ -870,6 +956,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
 
             ctx.clearRect(0,0,canvas.width,canvas.height);
 
+            // Sợi mRNA
             ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 5;
             ctx.beginPath(); ctx.moveTo(26,154); ctx.lineTo(canvas.width-26,154); ctx.stroke();
 
@@ -886,6 +973,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
 
               const p = clamp01(prog * n - i);
               if(p > 0){{
+                // tRNA bay từ trên xuống vị trí codon
                 if(p < 0.7 && stage < 2){{
                   const ty = lerp(28, 108, p/0.7);
                   ctx.fillStyle = '#fbbf24';
@@ -893,6 +981,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
                   ctx.fillStyle = '#1e1b4b'; ctx.font = '800 9px system-ui'; ctx.fillText('tRNA', x, ty);
                 }}
 
+                // Chuỗi polypeptide nối liền
                 const bob = stage === 2 ? Math.sin(now*0.004 + i*0.6)*4 : 0;
                 const py = (stage === 2 ? 52 : 66) + bob;
                 if(i > 0){{
@@ -905,6 +994,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
               }}
             }}
 
+            // Ribosome trượt mượt
             if(stage < 2){{
               const rx = lerp(startX, startX + (n-1)*stepX, prog);
               ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.4;
@@ -931,7 +1021,6 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
         """
         components.html(html, height=348)
 
-
 def render_strand_svg(
     top_seq: str,
     bot_seq: str,
@@ -940,6 +1029,7 @@ def render_strand_svg(
     diff_indices=None,
     allow_rna: bool = False,
 ) -> None:
+    """Vẽ mô hình chuỗi kép với mũi tên ăn khớp A↔T/U, G↔C; A-C và T-G lệch hình không khớp."""
     if not top_seq:
         return
     if diff_indices is None:
@@ -967,6 +1057,7 @@ def render_strand_svg(
     elems.append(f'<text x="16" y="{y_top_back + 4}" font-size="11" font-weight="800" fill="#065f46">{top_label}</text>')
     elems.append(f'<text x="16" y="{y_bot_back + 4}" font-size="11" font-weight="800" fill="#065f46">{bot_label}</text>')
 
+    # Liên kết phosphodiester (P-D)
     for i in range(n - 1):
         x1 = left_pad + i * step + 13
         x2 = left_pad + (i + 1) * step - 13
@@ -994,14 +1085,17 @@ def render_strand_svg(
                 f'fill="rgba(220,38,38,0.08)" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4,3"/>'
             )
 
+        # Phosphate (P)
         elems.append(f'<circle cx="{cx}" cy="{y_top_back}" r="11.5" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
         elems.append(f'<text x="{cx}" y="{y_top_back + 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ecfdf5">P</text>')
         elems.append(f'<circle cx="{cx}" cy="{y_bot_back}" r="11.5" fill="#065f46" stroke="#10b981" stroke-width="2"/>')
         elems.append(f'<text x="{cx}" y="{y_bot_back + 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#ecfdf5">P</text>')
 
+        # Đường nối P -> bazơ nitơ
         elems.append(f'<line x1="{cx}" y1="{y_top_back + 11.5}" x2="{cx}" y2="{y_top_base - 15}" stroke="#065f46" stroke-width="2.5"/>')
         elems.append(f'<line x1="{cx}" y1="{y_bot_back - 11.5}" x2="{cx}" y2="{y_bot_base + 15}" stroke="#065f46" stroke-width="2.5"/>')
 
+        # Mũi tên ăn khớp trên & dưới
         d_top = _arrow_path(cx, y_top_base, b_top, is_top=True)
         d_bot = _arrow_path(cx, y_bot_base, b_bot, is_top=False)
         elems.append(f'<path d="{d_top}" fill="{bg_t}" stroke="{br_t}" stroke-width="2.3" stroke-linejoin="round" filter="url(#cardShadow)"/>')
@@ -1010,8 +1104,10 @@ def render_strand_svg(
         elems.append(f'<path d="{d_bot}" fill="{bg_b}" stroke="{br_b}" stroke-width="2.3" stroke-linejoin="round" filter="url(#cardShadow)"/>')
         elems.append(f'<text x="{cx}" y="{y_bot_base + 8}" text-anchor="middle" font-size="14.5" font-weight="900" fill="{fg_b}">{b_bot}</text>')
 
+        # Số thứ tự
         elems.append(f'<text x="{cx}" y="14" text-anchor="middle" font-size="9.5" fill="#64748b" font-weight="700">#{i+1}</text>')
 
+        # Liên kết hydrogen hoặc dấu X đỏ nếu không khớp (vd A-C, T-G)
         if matched:
             is_gc = {b_top, b_bot} == {"G", "C"}
             offsets = [-6.5, 0, 6.5] if is_gc else [-4, 4]
@@ -1130,7 +1226,7 @@ if "mut_seq" not in st.session_state:
 if "preset_name" not in st.session_state:
     st.session_state.preset_name = "Tự nhập chuỗi"
 if "device_mode" not in st.session_state:
-    st.session_state.device_mode = None
+    st.session_state.device_mode = None  # "mobile" | "tablet" | "desktop"
 
 DEVICE_LABELS = {
     "mobile": "📱 Điện thoại",
@@ -1164,6 +1260,7 @@ if st.session_state.device_mode is None:
             st.rerun()
     st.stop()
 
+# Áp dụng CSS ghi đè theo thiết bị đã chọn (ngoài media query tự động)
 _dev = st.session_state.device_mode
 if _dev == "mobile":
     st.markdown(
@@ -1417,3 +1514,4 @@ st.download_button(
     file_name="central_dogma_report.json",
     mime="application/json",
 )
+
