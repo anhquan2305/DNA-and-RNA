@@ -536,8 +536,6 @@ def _arrow_path(cx: float, cy: float, base: str, is_top: bool) -> str:
     )
 
 
-
-
 def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, aa_list: list) -> None:
     """Hoạt ảnh mượt 60fps (requestAnimationFrame + nội suy vị trí + hạt chuyển động + enzyme)
     với mô tả chuẩn:
@@ -572,7 +570,9 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
             <button data-s="3" class="rep-s" style="padding:6px;border-radius:8px;border:1px solid #34d399;background:#064e3b;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">4. Ligase nối mạch</button>
           </div>
 
-          <canvas id="repCanvas" width="760" height="246" style="width:100%;height:auto;border-radius:12px;background:#071f19;border:1px solid #1f6f58;display:block;"></canvas>
+          <div style="overflow-x:auto;border-radius:12px;border:1px solid #1f6f58;background:#071f19;">
+            <canvas id="repCanvas" width="900" height="276" style="width:100%;min-width:740px;height:auto;display:block;"></canvas>
+          </div>
           <div id="repCaption" style="margin-top:8px;font-size:12.5px;color:#ecfdf5;background:rgba(16,185,129,0.14);border-left:4px solid #34d399;padding:8px 12px;border-radius:8px;line-height:1.45;"></div>
         </div>
         <script>
@@ -589,7 +589,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
           const stepInfo = [
             "<b>Bước 1 — Tháo xoắn DNA:</b> <b>Topoisomerase</b> duỗi thẳng vòng xoắn kép, giảm sức căng cấu trúc.",
             "<b>Bước 2 — Tách 2 mạch đơn:</b> <b>Helicase</b> cắt liên kết hydrogen tạo chạc chữ Y, lộ 2 mạch khuôn.",
-            "<b>Bước 3 — Tổng hợp mạch dẫn &amp; mạch ra:</b> <b>Mạch dẫn</b> tổng hợp liên tục (5\'→3\'); <b>mạch ra</b> tổng hợp gián đoạn thành các đoạn <b>Okazaki</b> (còn khe hở).",
+            "<b>Bước 3 — Tổng hợp mạch dẫn &amp; mạch ra:</b> <b>Mạch dẫn</b> tổng hợp liên tục (5\\'→3\\'); <b>mạch ra</b> tổng hợp gián đoạn thành các đoạn <b>Okazaki</b> (còn khe hở).",
             "<b>Bước 4 — Ligase nối mạch mới:</b> <b>DNA Ligase</b> tạo liên kết phosphodiester hàn các khe hở giữa các đoạn Okazaki trên <b>mạch mới</b>."
           ];
 
@@ -647,42 +647,55 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
             const stage = Math.floor(t);
             const frac = t - stage;
             const n = pairs.length;
-            const startX = 72, stepX = 54;
+            const startX = 166, stepX = 56;
 
             ctx.clearRect(0,0,canvas.width,canvas.height);
 
             ctx.strokeStyle = 'rgba(110,231,183,0.08)';
             ctx.lineWidth = 1;
-            for(let gx=0;gx<canvas.width;gx+=38){{ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,canvas.height); ctx.stroke(); }}
+            for(let gx=0;gx<canvas.width;gx+=40){{ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,canvas.height); ctx.stroke(); }}
 
             const forkProg = stage === 0 ? 0 : (stage === 1 ? frac : 1);
             const polyProg = stage < 2 ? 0 : (stage === 2 ? frac : 1);
             const ligaseGlow = stage === 3 ? (0.45 + 0.55*Math.sin(now*0.008)) : 0;
 
+            // Cột nhãn tách biệt hoàn toàn bên trái (không chồng lên nucleotide)
+            ctx.fillStyle = 'rgba(7,31,25,0.94)';
+            ctx.fillRect(0, 0, 136, canvas.height);
+            ctx.strokeStyle = 'rgba(52,211,153,0.28)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(136, 12); ctx.lineTo(136, canvas.height - 12); ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
             if(stage >= 2){{
               ctx.fillStyle = '#6ee7b7';
               ctx.font = '800 11px system-ui';
-              ctx.fillText('Mạch dẫn (5′→3′)', 14, 78);
-              drawArrow(16, 90, 96, 90, '#34d399');
+              ctx.fillText('Mạch dẫn (5′→3′)', 12, 82);
+              drawArrow(14, 98, 114, 98, '#34d399');
 
               ctx.fillStyle = '#fbbf24';
-              ctx.fillText('Mạch ra / Okazaki', 14, 162);
-              drawArrow(96, 174, 16, 174, '#fbbf24');
+              ctx.fillText('Mạch ra / Okazaki', 12, 184);
+              drawArrow(114, 200, 14, 200, '#fbbf24');
+            }} else {{
+              ctx.fillStyle = '#a7f3d0';
+              ctx.font = '700 11px system-ui';
+              ctx.fillText('DNA khuôn đôi', 12, 138);
             }}
 
             for(let i=0;i<n;i++){{
               const x = startX + i*stepX;
               const localFork = clamp01(forkProg * n - i * 0.55);
               const wave = (1 - localFork) * Math.sin(now*0.004 + i*0.8) * 10;
-              const yTop = lerp(108 + wave, 46, localFork);
-              const yBot = lerp(138 + wave, 198, localFork);
+              const yTop = lerp(124 + wave, 58, localFork);
+              const yBot = lerp(154 + wave, 218, localFork);
 
               if(i < n - 1){{
                 const nx = startX + (i+1)*stepX;
                 const nFork = clamp01(forkProg * n - (i+1) * 0.55);
                 const nWave = (1 - nFork) * Math.sin(now*0.004 + (i+1)*0.8) * 10;
-                const nyTop = lerp(108 + nWave, 46, nFork);
-                const nyBot = lerp(138 + nWave, 198, nFork);
+                const nyTop = lerp(124 + nWave, 58, nFork);
+                const nyBot = lerp(154 + nWave, 218, nFork);
                 ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3.2;
                 ctx.beginPath(); ctx.moveTo(x,yTop); ctx.lineTo(nx,nyTop); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(x,yBot); ctx.lineTo(nx,nyBot); ctx.stroke();
@@ -700,7 +713,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
 
               const leadProg = clamp01(polyProg * n - i * 0.6);
               if(leadProg > 0){{
-                const flyYTop = lerp(14, yTop + 31, leadProg);
+                const flyYTop = lerp(22, yTop + 31, leadProg);
                 drawBase(x, flyYTop, pairs[i].bot, clamp01(leadProg*1.4));
                 if(i < n - 1){{
                   const nx = startX + (i+1)*stepX;
@@ -708,7 +721,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
                   if(nextLead > 0.2){{
                     ctx.strokeStyle = '#6ee7b7';
                     ctx.lineWidth = 3.4;
-                    ctx.beginPath(); ctx.moveTo(x, flyYTop); ctx.lineTo(nx, lerp(14, 77, nextLead)); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(x, flyYTop); ctx.lineTo(nx, lerp(22, 89, nextLead)); ctx.stroke();
                   }}
                 }}
               }}
@@ -720,7 +733,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
               const lagProg = clamp01(polyProg * n - (fragStart + revOffset) * 0.65);
 
               if(lagProg > 0){{
-                const flyYBot = lerp(234, yBot - 31, lagProg);
+                const flyYBot = lerp(254, yBot - 31, lagProg);
                 drawBase(x, flyYBot, pairs[i].top, clamp01(lagProg*1.4));
 
                 const isBoundary = (i === fragEnd) && (i < n - 1);
@@ -731,12 +744,12 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
                     if(!isBoundary){{
                       ctx.strokeStyle = '#fbbf24';
                       ctx.lineWidth = 3.4;
-                      ctx.beginPath(); ctx.moveTo(x, flyYBot); ctx.lineTo(nx, lerp(234, 167, nextLag)); ctx.stroke();
+                      ctx.beginPath(); ctx.moveTo(x, flyYBot); ctx.lineTo(nx, lerp(254, 187, nextLag)); ctx.stroke();
                     }} else if(stage === 3){{
                       ctx.save();
                       ctx.strokeStyle = `rgba(250,204,21,${{0.4 + 0.6*ligaseGlow}})`;
                       ctx.lineWidth = 4.6;
-                      ctx.beginPath(); ctx.moveTo(x, flyYBot); ctx.lineTo(nx, lerp(234, 167, nextLag)); ctx.stroke();
+                      ctx.beginPath(); ctx.moveTo(x, flyYBot); ctx.lineTo(nx, lerp(254, 187, nextLag)); ctx.stroke();
                       ctx.fillStyle = '#fde047';
                       ctx.beginPath(); ctx.arc((x+nx)/2, flyYBot, 5, 0, Math.PI*2); ctx.fill();
                       ctx.restore();
@@ -756,15 +769,19 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
               const hx = startX + Math.min(n-1, forkProg * n) * stepX;
               const pulse = 1 + 0.08*Math.sin(now*0.012);
               ctx.save();
-              ctx.translate(hx, 122);
+              ctx.translate(hx, 138);
               ctx.scale(pulse, pulse);
               ctx.fillStyle = '#38bdf8';
               ctx.beginPath();
               ctx.moveTo(-16, -20); ctx.lineTo(18, 0); ctx.lineTo(-16, 20); ctx.closePath();
               ctx.fill();
-              ctx.fillStyle = '#ffffff';
+              ctx.fillStyle = '#071f19';
+              ctx.beginPath(); ctx.roundRect(-34, -44, 68, 18, 5); ctx.fill();
+              ctx.fillStyle = '#e0f2fe';
               ctx.font = '800 10px system-ui';
-              ctx.fillText('Helicase', -16, -26);
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('Helicase', 0, -35);
               ctx.restore();
             }}
 
@@ -784,7 +801,7 @@ def render_process_animation(process: str, seq: str, comp_seq: str, mrna: str, a
         }})();
         </script>
         """
-        components.html(html, height=388)
+        components.html(html, height=420)
 
     elif process == "transcription":
         sample_dna = (seq or "TACAAAGGGTCC")[:12]
@@ -1514,4 +1531,3 @@ st.download_button(
     file_name="central_dogma_report.json",
     mime="application/json",
 )
-
